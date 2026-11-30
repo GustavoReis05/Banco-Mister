@@ -52,37 +52,42 @@ class Conta(ABC):
         """Retorna o tipo da conta."""
         pass
 
-    def __init__(self, numero_conta, cpf, agencia_cod, saldo_conta=0.0):
-        self.numero_conta = str(numero_conta).strip()
-        self.cpf = str(cpf).strip()
-        self.agencia_cod = str(agencia_cod).strip()
-        self.saldo_conta = float(saldo_conta)
+    def __init__(self, numero, agencia, saldo=0.0):
+        self._numero = str(numero).strip()
+        self._agencia = agencia
+        self._saldo = float(saldo)
+        self._transacoes = []
+
 
         if not all((
-            self.numero_conta,
-            self.cpf,
-            self.agencia_cod
+            self.numero,
+            self.agencia
         )):
             raise ValueError("Preencha todos os campos da conta.")
 
-        if not math.isfinite(self.saldo_conta) or self.saldo_conta < 0:
-            raise ValueError("Saldo inicial inválido.")
+    @property
+    def numero(self):
+        return self._numero
 
     @property
-    def saldo(self):
-        return self.saldo_conta
+    def agencia(self):
+        return self._agencia
+
+    def getSaldo(self):
+        return self._saldo
 
     @classmethod
-    def criar(cls, tipo, numero_conta, agencia_cod, cpf):
-        tipo_normalizado = normalizar(tipo)
+    def criar(cls, tipo, numero, agencia):
+        if tipo == "ContaPoupança":
+            return ContaPoupanca(numero, agencia)
+        
+        elif tipo == "ContaCorrente":
+            return ContaCorrente(numero, agencia)
 
-        if tipo_normalizado in ("1", "poupanca"):
-            return ContaPoupanca(numero_conta, cpf, agencia_cod)
-        elif tipo_normalizado in ("2", "corrente"):
-            return ContaCorrente(numero_conta, cpf, agencia_cod)
         else:
-            raise ValueError("Tipo de conta inválido.")
+            raise ValueError("Tipo de conta inválido!")
 
+        
     @classmethod
     def from_dict(cls, dados):
         tipo_normalizado = normalizar(dados.get("tipo", ""))
@@ -122,7 +127,7 @@ class Conta(ABC):
         numero = str(numero).strip()
 
         for conta in lista_contas:
-            if conta.numero_conta == numero:
+            if conta.numero == numero:
                 return conta
 
         return None
@@ -153,53 +158,35 @@ class Conta(ABC):
 
     # ---------- Operações bancárias ----------
 
+    @abstractmethod
     def sacar(self, valor):
-        """Realiza um saque na conta."""
-        valor = validar_valor_operacao(valor)
+        """Realiza um saque na conta a depender do tipo """
+        pass
 
-        if valor > self.saldo_conta:
-            raise ValueError("Saldo insuficiente.")
-
-        self.saldo_conta = round(
-            self.saldo_conta - valor, 2
-        )
-
-        return f"Saque de R$ {valor:.2f} realizado com sucesso!"
 
     def depositar(self, valor):
         """Realiza um depósito na conta."""
         valor = validar_valor_operacao(valor)
 
-        novo_saldo = self.validar_saldo_finito(
-            round(self.saldo_conta + valor, 2),
-            "Valor inválido para o saldo da conta."
-        )
-
-        self.saldo_conta = novo_saldo
+        self._saldo = self._saldo + valor
 
         return f"Depósito de R$ {valor:.2f} realizado com sucesso!"
+    
 
     def transferir(self, destino, valor):
-        """Transfere dinheiro para outra conta."""
+        """Transfere um valor para outra conta."""
+
         self.validar_destino(destino)
         valor = validar_valor_operacao(valor)
 
-        if valor > self.saldo_conta:
+        if valor > self._saldo:
             raise ValueError("Saldo insuficiente.")
 
-        saldo_origem = round(
-            self.saldo_conta - valor, 2
-        )
-
-        saldo_destino = self.validar_saldo_finito(
-            round(destino.saldo_conta + valor, 2),
-            "Valor inválido para o saldo da conta de destino."
-        )
-
-        self.saldo_conta = saldo_origem
-        destino.saldo_conta = saldo_destino
+        self._saldo -= valor
+        destino._saldo += valor
 
         return "Transferência realizada com sucesso!"
+    
 
     # ---------- Cálculos e indicadores ----------
 
@@ -207,15 +194,16 @@ class Conta(ABC):
     def somar_saldos(lista_contas):
         """Soma os saldos de todas as contas."""
         return sum(
-            (conta.saldo_conta for conta in lista_contas),
-            0.0
+            conta.getSaldo()
+            for conta in lista_contas
         )
 
     @staticmethod
     def encontrar_menor_maior_saldo(lista_contas):
         """Retorna o menor e o maior saldo das contas."""
         saldos = [
-            conta.saldo_conta for conta in lista_contas
+            conta.getSaldo()
+            for conta in lista_contas
         ]
 
         return {
@@ -227,7 +215,8 @@ class Conta(ABC):
     def calcular_indicadores_saldos(lista_contas):
         """Calcula os indicadores para o dashboard."""
         saldos = [
-            conta.saldo_conta for conta in lista_contas
+           conta.getSaldo()
+           for conta in lista_contas
         ]
 
         total = Conta.somar_saldos(lista_contas)
@@ -250,9 +239,26 @@ class Conta(ABC):
 
 class ContaCorrente(Conta):
 
-    def __init__(self, numero_conta, cpf, agencia_cod, saldo_conta=0.0):
-        super().__init__(numero_conta, cpf, agencia_cod, saldo_conta)
+    def __init__(self, numero, agencia, saldo=0.0, limiteChequeEspecial=0.0, tarifaMensal=0.0, chavesPix = None):
+        super().__init__(numero, agencia, saldo)
 
+        self._limiteChqueEspecial = float(limiteChequeEspecial)
+        self._tarifaMensal = float(tarifaMensal)
+        self._chavesPix = chavesPix if chavesPix is not None else []
+        
+
+    @property
+    def limiteChequeEspecial(self):
+        return self._limiteChqueEspecial
+
+    @property
+    def tarifaMensal(self):
+        return self._tarifaMensal
+
+    @property
+    def chavesPix(self):
+        return self._chavesPix.copy()
+    
     @property
     def tipo(self):
         return "corrente"
