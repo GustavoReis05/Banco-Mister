@@ -1,63 +1,110 @@
-
-from datetime import date
-
-
 class Cliente:
+    """ Classe que represnta os clientes do banco.
+        Armazena os dados pessoais, permite excluir e atualizar e permite gerenciar as contas possuidas pelo cliente
+    """ 
+    def __init__(self, nome, cpf, telefone, email):
 
-    def __init__(self, cpf, nome, data_nascimento, numero_telefone):
+        self._nome = str(nome).strip()
+        self._cpf = self.formatar_cpf(cpf)
+        self._telefone = str(telefone).strip()
+        self._email = str(email).strip()
+        self._contas = []
 
-        self.cpf = self.formatar_cpf(cpf)
-        self.nome = str(nome).strip()
-        self.data_nascimento = str(data_nascimento).strip()
-        self.numero_telefone = str(numero_telefone).strip()
 
         if not all((
-            self.cpf,
-            self.nome,
-            self.data_nascimento,
-            self.numero_telefone
+            self._nome,
+            self._cpf,
+            self._telefone,
+            self._email
         )):
             raise ValueError("Preencha todos os campos do cliente.")
 
         if not self.validar_cpf(cpf):
             raise ValueError("CPF inválido.")
 
-        try:
-            nascimento = date.fromisoformat(self.data_nascimento)
-        except ValueError:
-            raise ValueError("Data de nascimento inválida.")
 
-        if nascimento > date.today():
-            raise ValueError("A data de nascimento não pode estar no futuro.")
+    # Propriedades da classe cliente
+    # 
 
-        
+    @property
+    def nome(self):
+        return self._nome
+
+    @property
+    def cpf(self):
+        return self._cpf
+
+    @property
+    def telefone(self):
+        return self._telefone
+
+    @property
+    def email(self):
+        return self._email
+    
+
+    # Converte os dados do objeto para dicionário 
     def to_dict(self):
         return {
-            "cpf": self.cpf,
-            "nome": self.nome,
-            "data_nascimento": self.data_nascimento,
-            "numero_telefone": self.numero_telefone
+            "nome": self._nome,
+            "cpf": self._cpf,
+            "telefone": self._telefone,
+            "email": self._email,
+            # Converte os objetos conta do cliente para um dicionário e adiciona em uma nova lista
+            "contas": [
+                conta.to_dict()
+                for conta in self._contas
+            ]
         }
 
 
-
+    # Converte os dados do dicionário para objetos
     @classmethod
     def from_dict(cls, dados):
         return cls(
-            dados["cpf"],
             dados["nome"],
-            dados["data_nascimento"],
-            dados["numero_telefone"]
+            dados["cpf"],
+            dados["telefone"],
+            dados["email"]
         )
 
+    # Retorna as contas associadas ao cliente
+    def getContas(self):
+        return self._contas.copy()
+
+    
+
     @classmethod
-    def criar(cls, cpf, nome, data_nascimento, numero_telefone):
-        return cls(
-            cpf,
-            nome,
-            data_nascimento,
-            numero_telefone
-        )
+    def criar(cls, nome, cpf, telefone, email):
+        return cls(nome, cpf, telefone, email)
+
+    """ Associa uma nova conta à lista de contas do cliente"""
+    def adicionarConta(self, conta):
+        self._contas.append(conta)
+
+
+
+    def removerConta(self, numeroConta):
+        """ Metodo para remover uma conta associada ao cliente através do numero da conta""" 
+        for conta in self._contas:
+            if conta.numero_conta == numeroConta:
+                self._contas.remove(conta)
+                break
+
+
+    def atualizarCadastro(self, nome = None, telefone = None, email = None):
+        """ Atualiza os dados cadastrados do cliente. 
+            Defines os dados como none, se o usuário informar um desses dados, o dado anterior é substituido pelo novo dado"""
+        if nome is not None:
+            self._nome = nome
+
+        if telefone is not None:
+            self._telefone = telefone
+
+        if email is not None:
+            self._email = email
+
+    
     def corresponde_exato(self, termo):
         termo = str(termo).strip().lower()
 
@@ -125,41 +172,6 @@ class Cliente:
             for p in (9, 10)
         )
 
-    @staticmethod
-    def procurar(lista_clientes, termo_busca, exibir=True):
-        """Busca cliente pelo CPF ou nome."""
-
-        termo = str(termo_busca).strip().lower()
-
-        if not termo:
-            return None
-
-        termo_cpf = Cliente.somente_digitos(termo)
-
-        # Busca exata por CPF ou nome
-        for cliente in lista_clientes:
-
-            cpf_cliente = Cliente.somente_digitos(cliente.cpf)
-
-            if cpf_cliente == termo_cpf or cliente.nome.lower() == termo:
-                return cliente
-
-        # Busca por parte do nome
-        candidatos = [
-            cliente for cliente in lista_clientes
-            if termo in cliente.nome.lower()
-        ]
-
-        if len(candidatos) == 1:
-            return candidatos[0]
-
-        if len(candidatos) > 1 and exibir:
-            print(
-                "Mais de um cliente com esse nome. "
-                "Digite o nome completo ou o CPF."
-            )
-
-        return None
 
     @staticmethod
     def listar(lista_clientes, filtro=None):
@@ -173,10 +185,12 @@ class Cliente:
             if filtro(cliente)
         ]
 
+
+    """Representação do cliente"""
     def __str__(self):
         return (
-            f"CPF: {self.cpf} | "
             f"Nome: {self.nome} | "
-            f"Data de nascimento: {self.data_nascimento} | "
-            f"Telefone: {self.numero_telefone}"
+            f"CPF: {self.cpf} | "
+            f"Telefone: {self.telefone}"
+            f"Email: {self.email}"
         )
