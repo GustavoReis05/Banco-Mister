@@ -1,18 +1,7 @@
 import math
-import unicodedata
+from datetime import datetime
 from abc import ABC, abstractmethod
 
-
-def normalizar(texto):
-    texto = unicodedata.normalize(
-        "NFD",
-        str(texto).strip().lower()
-    )
-
-    return "".join(
-        c for c in texto
-        if unicodedata.category(c) != "Mn"
-    )
 
 
 def validar_valor_operacao(valor):
@@ -40,11 +29,6 @@ def validar_valor_operacao(valor):
 
 
 class Conta(ABC):
-
-    TIPOS_CONTA = {
-        "1": "poupança",
-        "2": "corrente",
-    }
 
     @property
     @abstractmethod
@@ -78,7 +62,7 @@ class Conta(ABC):
 
     @classmethod
     def criar(cls, tipo, numero, agencia):
-        if tipo == "ContaPoupança":
+        if tipo == "ContaPoupanca":
             return ContaPoupanca(numero, agencia)
         
         elif tipo == "ContaCorrente":
@@ -89,36 +73,44 @@ class Conta(ABC):
 
         
     @classmethod
-    def from_dict(cls, dados):
-        tipo_normalizado = normalizar(dados.get("tipo", ""))
-        saldo = dados.get("saldo_conta", 0.0)
+    def from_dict(cls, dados, agencia):
+        """Converte os dados do dicionário em objetos """
+        tipo = dados["tipo"]
 
-        if tipo_normalizado == "poupanca":
-            return ContaPoupanca(
-                dados["numero_conta"],
-                dados["cpf"],
-                dados["agencia_cod"],
-                saldo
+        if tipo == "ContaCorrente":
+            conta = ContaCorrente(
+                dados["numero"],
+                agencia,
+                dados["saldo"],
+                dados["limiteChequeEspecial"],
+                dados["tarifaMensal"],
+                dados["chavesPix"]
             )
-        elif tipo_normalizado == "corrente":
-            return ContaCorrente(
-                dados["numero_conta"],
-                dados["cpf"],
-                dados["agencia_cod"],
-                saldo
+
+        elif tipo == "ContaPoupanca":
+            conta = ContaPoupanca(
+                dados["numero"],
+                agencia,
+                dados["saldo"],
+                dados["taxaRendimento"]
             )
+
         else:
-            raise ValueError("Tipo de conta inválido no banco de dados.")
+            raise ValueError("Tipo de conta inválido.")
+
+        conta._transacoes = dados.get("transacoes", []).copy()
+
+        return conta
 
     def to_dict(self):
+        """Converte os dados da conta em um dicionário."""
         return {
-            "numero_conta": self.numero_conta,
-            "cpf": self.cpf,
-            "agencia_cod": self.agencia_cod,
-            "saldo_conta": self.saldo_conta,
-            "tipo": self.tipo
+            "numero": self._numero,
+            "saldo": self._saldo,
+            "agencia": self._agencia.numero,
+            "tipo": self.__class__.__name__,
+            "transacoes": self._transacoes.copy()
         }
-
     # ---------- Busca e listagem ----------
 
     @staticmethod
@@ -143,15 +135,9 @@ class Conta(ABC):
             if filtro(conta)
         ]
 
-    @staticmethod
-    def validar_saldo_finito(saldo, mensagem):
-        if not math.isfinite(saldo):
-            raise ValueError(mensagem)
-
-        return saldo
 
     def validar_destino(self, destino):
-        if self.numero_conta == destino.numero_conta:
+        if self.numero == destino.numero:
             raise ValueError(
                 "A conta de origem e a de destino devem ser diferentes."
             )
@@ -170,6 +156,8 @@ class Conta(ABC):
 
         self._saldo = self._saldo + valor
 
+        self.registrarTransacao("deposito", valor)
+
         return f"Depósito de R$ {valor:.2f} realizado com sucesso!"
     
 
@@ -185,7 +173,27 @@ class Conta(ABC):
         self._saldo -= valor
         destino._saldo += valor
 
+        self.registrarTransacao("transferencia_enviada", valor)
+        destino.registrarTransacao("transferencia_recebida", valor)
+
         return "Transferência realizada com sucesso!"
+
+
+    def registrarTransacao(self, tipo, valor):
+        """Registra uma operação no histórico da conta."""
+
+        transacao = {
+            "tipo": tipo,
+            "valor": valor,
+            "data": datetime.now().isoformat()
+        }
+
+        self._transacoes.append(transacao)
+
+
+    def emitirExtrato(self):
+            """Retorna o histórico de operações"""
+            return self._transacoes.copy()
     
 
     # ---------- Cálculos e indicadores ----------
@@ -229,11 +237,10 @@ class Conta(ABC):
 
     def __str__(self):
         return (
-            f"Conta: {self.numero_conta} | "
-            f"CPF: {self.cpf} | "
-            f"Agência: {self.agencia_cod} | "
+            f"Conta: {self.numero} | "
+            f"Agência: {self.agencia.numero} | "
             f"Tipo: {self.tipo} | "
-            f"Saldo: R$ {self.saldo_conta:.2f}"
+            f"Saldo: R$ {self.getSaldo():.2f}"
         )
 
 
@@ -242,14 +249,14 @@ class ContaCorrente(Conta):
     def __init__(self, numero, agencia, saldo=0.0, limiteChequeEspecial=0.0, tarifaMensal=0.0, chavesPix = None):
         super().__init__(numero, agencia, saldo)
 
-        self._limiteChqueEspecial = float(limiteChequeEspecial)
+        self._limiteChequeEspecial = float(limiteChequeEspecial)
         self._tarifaMensal = float(tarifaMensal)
-        self._chavesPix = chavesPix if chavesPix is not None else []
+        self._chavesPix = list(chavesPix) if chavesPix is not None else []
         
 
     @property
     def limiteChequeEspecial(self):
-        return self._limiteChqueEspecial
+        return self._limiteChequeEspecial
 
     @property
     def tarifaMensal(self):
@@ -263,17 +270,131 @@ class ContaCorrente(Conta):
     def tipo(self):
         return "corrente"
 
+    def to_dict(self):
+        """Converte os dados da conta corrente em um dicionário."""
 
+        dados = super().to_dict()
+
+        dados["limiteChequeEspecial"] = self._limiteChequeEspecial
+        dados["tarifaMensal"] = self._tarifaMensal
+        dados["chavesPix"] = self._chavesPix.copy()
+
+        return dados
+
+    
+    def sacar(self, valor):
+        """Implementação do saque levando em consideração o cheque especial"""
+        valor = validar_valor_operacao(valor)
+        # Primeiro é verificado se o valor em saldo e o limite especial permitem que o saque seja realizado
+        if valor > self._saldo + self._limiteChequeEspecial:
+            raise ValueError("Saldo e limite do cheque especial insuficientes.")
+
+        self._saldo -= valor
+        
+        self.registrarTransacao("saque", valor)
+
+        return True
+
+    def cobrarTarifaMensal(self):
+        """Descontar o valor da tarifa mensal diretamente do saldo da conta"""
+        # Primeiro é verificado se o valor em saldo e o limite especial permitem que o desconto da tarifa seja realizado
+        if self._tarifaMensal > self._saldo + self._limiteChequeEspecial:
+            raise ValueError("Saldo e limite do cheque especial insuficientes.")
+        
+        self._saldo -= self._tarifaMensal
+
+        self.registrarTransacao("tarifa_mensal", self._tarifaMensal)
+
+        return True
+
+    def cadastrarChavePix(self, chave):
+        chave = str(chave).strip()
+
+        if not chave:
+            raise ValueError("Informe uma chave válida")
+
+        if chave in self._chavesPix:
+            raise ValueError("Chave Pix já cadastrada")
+
+        self._chavesPix.append(chave)
+
+        return True
+
+
+    
 class ContaPoupanca(Conta):
 
-    TAXA_ANUAL = 0.1375
+    def __init__(self, numero, agencia, saldo=0.0, taxaRendimento=0.0):
+        super().__init__(numero, agencia, saldo)
 
-    def __init__(self, numero_conta, cpf, agencia_cod, saldo_conta=0.0):
-        super().__init__(numero_conta, cpf, agencia_cod, saldo_conta)
+        self._taxaRendimento = float(taxaRendimento)
+
+
+
+    def to_dict(self):
+        """Converte os dados da conta poupança em um dicionário."""
+
+        dados = super().to_dict()
+
+        dados["taxaRendimento"] = self._taxaRendimento
+
+        return dados
 
     @property
     def tipo(self):
         return "poupança"
 
-    def aplicar_rendimento(self):
-        self.saldo_conta = round(self.saldo_conta * (1 + self.TAXA_ANUAL), 2)
+    @property
+    def taxaRendimento(self):
+        return self._taxaRendimento
+
+    def sacar(self, valor):
+        """Implementação do saque dentro da conta poupança"""
+
+        valor = validar_valor_operacao(valor)
+
+        if valor > self._saldo:
+            raise ValueError("Saldo insuficiente!")
+
+        self._saldo -= valor
+
+        self.registrarTransacao("saque", valor)
+
+        return True
+
+
+    def aplicarRendimento(self):
+        """Aplica o rendimento ao saldo da poupança."""
+
+        rendimento = self._saldo * self.taxaRendimento
+
+        self._saldo += rendimento
+
+        self.registrarTransacao("rendimento", rendimento)
+
+        return rendimento
+
+    def consultarProjecaoRendimento(self, meses):
+        """Projeta o valor do rendimento para um numero determinado de meses"""
+        if meses < 0:
+            raise ValueError("A quantidade de meses não pode ser negativa")
+
+        saldo_projetato = self._saldo * (1 + self._taxaRendimento) ** meses
+
+        return saldo_projetato
+
+    def resgateTotal(self):
+        """Faz o resgate de todo o valor presente na poupança"""
+
+        valorResgatado = self._saldo
+
+        if valorResgatado <= 0:
+            raise ValueError("Não há saldo disponivel")
+
+        self._saldo = 0.0
+
+        self.registrarTransacao("resgate total", valorResgatado)
+
+        return valorResgatado
+
+

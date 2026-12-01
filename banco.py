@@ -9,24 +9,18 @@ from conta import Conta, validar_valor_operacao
 class RepositorioJSON:
     """Responsável apenas por ler e gravar o arquivo."""
  
-    COLECOES = ("clientes", "contas")
- 
     def __init__(self, caminho):
         self.caminho = Path(caminho)
  
     def carregar(self):
         if not self.caminho.exists():
-            raise FileNotFoundError(
-                "Arquivo de dados do banco não encontrado."
-            )
+            raise FileNotFoundError("Arquivo de dados do banco não encontrado.")
 
         with self.caminho.open("r", encoding="utf-8") as arquivo:
             dados = json.load(arquivo)
 
-        if not isinstance(dados.get("agencia"), dict):
-            raise ValueError(
-                "Agência não configurada no banco de dados."
-            )
+        if not isinstance(dados, list):
+            raise ValueError("O banco de dados deve conter uma lista de agências.")
 
         return dados
  
@@ -40,16 +34,33 @@ class Banco:
         self._repositorio = repositorio
         dados = repositorio.carregar()
 
-        self.clientes = [Cliente.from_dict(d) for d in dados.get("clientes", [])]
-        self.agencia = Agencia.from_dict(dados["agencia"])
-        self.contas = [Conta.from_dict(d) for d in dados.get("contas", [])]
- 
+        self.agencias = []
+        self.clientes = []
+        self.contas = []
+
+        for dados_agencia in dados:
+            agencia = Agencia.from_dict(dados_agencia)
+            self.agencias.append(agencia)
+
+            for dados_cliente in dados_agencia["clientes"]:
+                cliente = Cliente.from_dict(dados_cliente)
+
+                agencia.adicionarCliente(cliente)
+                self.clientes.append(cliente)
+
+                for dados_conta in dados_cliente["contas"]:
+                    conta = Conta.from_dict(dados_conta, agencia)
+
+                    cliente.adicionarConta(conta)
+                    self.contas.append(conta)
+
+
     def salvar(self):
-        self._repositorio.salvar({
-            "clientes": [c.to_dict() for c in self.clientes],
-            "agencia": self.agencia.to_dict(),
-            "contas": [c.to_dict() for c in self.contas],
-        })
+        """Salva todas as agências, clientes e contas no JSON."""
+
+        dados = [agencia.to_dict() for agencia in self.agencias]
+
+        self._repositorio.salvar(dados)
  
     # ------------------------------------------------------------ buscas
     def procurar_cliente(self, termo):
@@ -62,16 +73,33 @@ class Banco:
             return exato
         candidatos = [c for c in self.clientes if c.corresponde_parcial(termo)]
         return candidatos[0] if len(candidatos) == 1 else None
+    
  
-    def procurar_agencia(self, codigo):
-        if self.agencia.codigo_agencia == str(codigo).strip():
-            return self.agencia
+    def procurar_agencia(self, numero):
+        """Busca uma agência pelo seu número."""
+
+        numero = str(numero).strip()
+
+        for agencia in self.agencias:
+            if agencia.numero == numero:
+                return agencia
 
         return None 
+
+
     
     def procurar_conta(self, numero):
+        """Busca uma conta pelo número."""
+
         numero = str(numero).strip()
-        return next((c for c in self.contas if c.numero_conta == numero), None)
+
+        for conta in self.contas:
+            if conta.numero == numero:
+                return conta
+
+        return None
+
+    
  
     def _conta_para(self, numero):
         conta = self.procurar_conta(numero)
@@ -82,36 +110,51 @@ class Banco:
         return conta
  
     # ----------------------------------------------------------- cadastros
-    def cadastrar_cliente(self, cpf, nome, data_nascimento, numero_telefone):
-        novo = Cliente.criar(cpf, nome, data_nascimento, numero_telefone)
+    def cadastrar_cliente(self, nome, cpf, telefone, email, numero_agencia):
+        """cadastro de cliente e o associa a uma agencia"""
 
-        if any(Cliente.somente_digitos(c.cpf)== Cliente.somente_digitos(novo.cpf) for c in self.clientes):
-            raise ValueError("Já existe um cliente com esse CPF.")
+        agencia = self.procurar_agencia(numero_agencia)
 
+        if agencia is None:
+            raise ValueError("Agencia não encontrada")
+
+        novo = Cliente.criar(nome, cpf, telefone, email)
+
+        if any(Cliente.somente_digitos(c.cpf) == Cliente.somente_digitos(novo.cpf) 
+               for c in self.clientes
+            ):
+                raise ValueError("Já existe um cliente cadastrado com esse CPF")    
+
+        agencia.adicionarCliente(novo)
         self.clientes.append(novo)
+
         return novo
- 
- 
-    def cadastrar_conta(self, termo_busca, numero_conta, tipo):
-        termo_busca, numero_conta, tipo = (
-            t.strip() for t in (termo_busca, numero_conta, tipo)
-        )
-        if not all((termo_busca, numero_conta, tipo)):
-            raise ValueError("Preencha todos os campos da conta.")
- 
+
+    
+    def cadastrar_conta(self, termo_busca, numero_conta, tipo, numero_agencia):
+        """Cadastra uma conta e a associa ao cliente e à agência."""
+
         cliente = self.procurar_cliente(termo_busca)
+
         if cliente is None:
-            raise ValueError("Cliente não encontrado ou nome ambíguo. Informe o CPF ou o nome completo.")
-        
-        if self.procurar_conta(numero_conta):
-                    raise ValueError("Já existe uma conta com esse número.")
-        
-        agencia_cod = self.agencia.codigo_agencia
-        
-        
- 
-        nova = Conta.criar(tipo, numero_conta, agencia_cod, cliente.cpf)
+            raise ValueError("Cliente não encontrado.")
+
+        agencia = self.procurar_agencia(numero_agencia)
+
+        if agencia is None:
+            raise ValueError("Agência não encontrada.")
+
+        if cliente not in agencia.getClientes():
+            raise ValueError("Cliente não pertence a esta agência.")
+
+        if self.procurar_conta(numero_conta) is not None:
+            raise ValueError("Já existe uma conta com esse número.")
+
+        nova = Conta.criar(tipo, numero_conta, agencia)
+
+        cliente.adicionarConta(nova)
         self.contas.append(nova)
+
         return nova
  
     # ----------------------------------------------------------- operações
@@ -143,7 +186,8 @@ class Banco:
  
     # ---------------------------------------------------------- indicadores
     def _saldos(self):
-        return [c.saldo for c in self.contas]
+        """Retorna uma lista com os saldos de todas as contas."""
+        return [conta.getSaldo() for conta in self.contas]
  
     def indicadores_saldos(self):
         """Valores do dashboard: saldo_total, maior_saldo e saldo_medio."""
