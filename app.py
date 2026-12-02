@@ -64,6 +64,7 @@ LINKS_MENU = [
     ("pagina_lista", "Listagem"),
     ("pagina_busca", "Busca"),
     ("pagina_operacoes", "Operações"),
+    ("pagina_extrato", "Extrato"),
     ("pagina_extremos_saldos", "Extremos de Saldo"),
 ]
 
@@ -142,55 +143,113 @@ def pagina_cadastros():
         h.h1("Cadastros"),
         _mensagens_flash(),
 
+        
         h.h2("Novo Cliente"),
         h.form(
-            _campo("CPF:", h.input(type="text", name="cpf", placeholder="000.000.000-00", required=True)),
-            _campo("Nome Completo:", h.input(type="text", name="nome", required=True)),
-            _campo("Data de Nascimento:", h.input(type="date", name="data_nascimento", required=True)),
-            _campo("Telefone:", h.input(type="text", name="numero_telefone", required=True)),
+            _campo(
+                "CPF:",
+                h.input(type="text", name="cpf", required=True),
+            ),
+            _campo(
+                "Nome Completo:",
+                h.input(type="text", name="nome", required=True),
+            ),
+            _campo(
+                "Telefone:",
+                h.input(type="text", name="telefone", required=True),
+            ),
+            _campo(
+                "Email:",
+                h.input(type="email", name="email", required=True),
+            ),
+            _campo(
+                "Número da Agência:",
+                h.input(
+                    type="text",
+                    name="numero_agencia",
+                    placeholder="Ex: 0001",
+                    required=True,
+                ),
+            ),
             h.button("Cadastrar Cliente", type="submit"),
-            action=url_for("receber_cadastro_cliente"), method="POST",
+            action=url_for("receber_cadastro_cliente"),
+            method="POST",
         ),
 
-        h.hr(),
 
+        h.hr(),
         h.h2("Nova Conta"),
         h.form(
             _campo(
                 "Cliente (CPF ou Nome):",
-                h.input(type="text", name="termo_busca",
-                        placeholder="Digite o CPF ou nome do titular", required=True),
+                h.input(
+                    type="text",
+                    name="termo_busca",
+                    placeholder="Digite o CPF ou nome do titular",
+                    required=True,
+                ),
             ),
-            _campo("Número da Conta:", h.input(type="text", name="numero_conta", required=True)),
+            _campo(
+                "Número da Conta:",
+                h.input(
+                    type="text",
+                    name="numero_conta",
+                    required=True,
+                ),
+            ),
+            _campo(
+                "Número da Agência:",
+                h.input(
+                    type="text",
+                    name="numero_agencia",
+                    placeholder="Ex: 0001",
+                    required=True,
+                ),
+            ),
             _campo(
                 "Tipo de Conta:",
                 h.select(
-                    h.option("Conta Corrente", value="corrente"),
-                    h.option("Conta Poupança", value="poupança"),
-                    name="tipo", required=True,
+                    h.option("Conta Corrente", value="ContaCorrente"),
+                    h.option("Conta Poupança", value="ContaPoupanca"),
+                    name="tipo",
+                    required=True,
                 ),
             ),
             h.button("Abrir Conta", type="submit"),
-            action=url_for("cadastrar_conta"), method="POST",
+            action=url_for("cadastrar_conta"),
+            method="POST",
         ),
-    )
+    ),
+
 
 
 def pagina_listagem(clientes, agencias, contas):
     if clientes:
         bloco_clientes = _tabela(
-            ["CPF", "Nome", "Data de Nascimento", "Telefone"],
-            [[c["cpf"], c["nome"], c["data_nascimento"], c["numero_telefone"]] for c in clientes],
+            ["CPF", "Nome", "Telefone", "Email"],
+            [
+                [
+                    c["cpf"],
+                    c["nome"],
+                    c["telefone"],
+                    c["email"]
+                ]
+                for c in clientes
+            ],
         )
     else:
         bloco_clientes = h.p("Nenhum cliente cadastrado.")
 
     if contas:
         bloco_contas = _tabela(
-            ["Número", "Agência", "CPF do Titular", "Tipo", "Saldo"],
+            ["Número", "Agência", "Tipo", "Saldo"],
             [
-                [c["numero_conta"], c["agencia_cod"], c["cpf"],
-                 str(c["tipo"]).capitalize(), moeda(c["saldo_conta"])]
+                [
+                    c["numero"],
+                    c["agencia"],
+                    c["tipo"],
+                    moeda(c["saldo"])
+                ]
                 for c in contas
             ],
         )
@@ -200,16 +259,28 @@ def pagina_listagem(clientes, agencias, contas):
     return _pagina(
         "Listagem", "lista.css",
         h.h1("Listagem Geral"),
-        h.h2("Agência"),
+
+        h.h2(f"Agências ({len(agencias)})"),
         _tabela(
-            ["Código", "Nome", "Cidade/Estado"],
-            [[a["codigo_agencia"], a["nome_agencia"], a["cidade_estado"]] for a in agencias],
+            ["Número", "Nome", "Endereço"],
+            [
+                [
+                    a["numero"],
+                    a["nome"],
+                    a["endereco"]
+                ]
+                for a in agencias
+            ],
         ),
+
         h.h2(f"Clientes ({len(clientes)})"),
         bloco_clientes,
+
         h.h2(f"Contas ({len(contas)})"),
         bloco_contas,
     )
+
+
 
 
 def _detalhes_resultado(tipo, r):
@@ -217,22 +288,26 @@ def _detalhes_resultado(tipo, r):
         return [
             ("CPF:", r.get("cpf")),
             ("Nome:", r.get("nome")),
-            ("Data de Nascimento:", r.get("data_nascimento")),
-            ("Telefone:", r.get("numero_telefone")),
+            ("Telefone:", r.get("telefone")),
+            ("Email:", r.get("email")),
         ]
+
     if tipo == "conta":
         return [
-            ("Número da Conta:", r.get("numero_conta")),
-            ("Agência:", r.get("agencia_cod")),
-            ("CPF do Titular:", r.get("cpf")),
-            ("Tipo:", str(r.get("tipo", "")).capitalize()),
-            ("Saldo:", moeda(r.get("saldo_conta", 0))),
+            ("Número da Conta:", r.get("numero")),
+            ("Agência:", r.get("agencia")),
+            ("Tipo:", r.get("tipo")),
+            ("Saldo:", moeda(r.get("saldo", 0))),
         ]
-    return [
-        ("Código:", r.get("codigo_agencia")),
-        ("Nome:", r.get("nome_agencia")),
-        ("Cidade/Estado:", r.get("cidade_estado")),
-    ]
+
+    if tipo == "agencia":
+        return [
+            ("Número:", r.get("numero")),
+            ("Nome:", r.get("nome")),
+            ("Endereço:", r.get("endereco")),
+        ]
+
+    return []
 
 
 def pagina_consulta(tipo, termo, resultado, mensagem):
@@ -289,6 +364,102 @@ def pagina_operacoes_bancarias():
         ),
     )
 
+def pagina_extrato(self):
+        """Busca uma conta e apresenta seu extrato."""
+
+        numero_conta = request.args.get(
+            "numero_conta", ""
+        ).strip()
+
+        conta = None
+        mensagem = None
+
+        if numero_conta:
+            conta = self.banco.procurar_conta(numero_conta)
+
+            if conta is None:
+                mensagem = "Conta não encontrada."
+
+        return pagina_extrato(
+            numero_conta=numero_conta,
+            conta=conta,
+            mensagem=mensagem,
+        )
+
+
+
+
+def pagina_extrato(numero_conta="", conta=None, mensagem=None):
+    """Constrói a página de consulta ao extrato bancário."""
+
+    if conta is None:
+        bloco_extrato = (
+            h.p(mensagem)
+            if mensagem
+            else h.p("Informe o número de uma conta para consultar o extrato.")
+        )
+
+    else:
+        transacoes = conta.emitirExtrato()
+
+        if transacoes:
+            linhas = []
+
+            for transacao in reversed(transacoes):
+                data = transacao.get("data", "")
+                tipo = transacao.get("tipo", "").replace("_", " ").title()
+                valor = transacao.get("valor", 0)
+
+                linhas.append([
+                    data,
+                    tipo,
+                    moeda(valor),
+                ])
+
+            bloco_extrato = _tabela(
+                ["Data", "Operação", "Valor"],
+                linhas,
+            )
+        else:
+            bloco_extrato = h.p(
+                "Esta conta ainda não possui movimentações."
+            )
+
+        bloco_extrato = [
+            h.h2(f"Extrato da Conta {conta.numero}"),
+            h.p(f"Agência: {conta.agencia.numero}"),
+            h.p(f"Tipo: {conta.tipo}"),
+            h.p(f"Saldo atual: {moeda(conta.getSaldo())}"),
+            h.hr(),
+            bloco_extrato,
+        ]
+
+    return _pagina(
+        "Extrato Bancário",
+        "extrato.css",
+        h.h1("Extrato Bancário"),
+
+        h.form(
+            _campo(
+                "Número da Conta:",
+                h.input(
+                    type="text",
+                    name="numero_conta",
+                    value=numero_conta,
+                    placeholder="Ex: 10020-3",
+                    required=True,
+                ),
+            ),
+            h.button("Consultar Extrato", type="submit"),
+            action=url_for("pagina_extrato"),
+            method="GET",
+        ),
+
+        h.hr(),
+        bloco_extrato,
+    )
+
+
 
 def pagina_extremos(possui_contas, extremos):
     if possui_contas:
@@ -342,7 +513,7 @@ class BancoMisterApp:
         self.flask.secret_key = "banco-mister"
 
         self.repositorio = RepositorioJSON(
-            arquivo_dados or Path(__file__).parent / "banco_dados.json"
+            arquivo_dados or Path(__file__).parent / "dados_bancarios.json"
         )
 
         self.banco = Banco(self.repositorio)
@@ -377,6 +548,7 @@ class BancoMisterApp:
             ("/lista", "pagina_lista", self.pagina_lista, ["GET"]),
             ("/busca", "pagina_busca", self.pagina_busca, ["GET"]),
             ("/operacoes", "pagina_operacoes", self.pagina_operacoes, ["GET", "POST"]),
+            ("/extrato", "pagina_extrato", self.pagina_extrato, ["GET"]),
             ("/min_max_saldo", "pagina_extremos_saldos", self.pagina_extremos_saldos, ["GET"]),
             ("/sair", "sair", self.sair, ["POST"]),
         ]
@@ -387,23 +559,29 @@ class BancoMisterApp:
     def inicio(self):
         banco = self._banco()
         return pagina_inicio(
-            numero_agencias=1,
+            numero_agencias= len(banco.agencias),
             numero_clientes=len(banco.clientes),
             numero_contas=len(banco.contas),
             indicadores=banco.indicadores_saldos(),
         )
 
     def pagina_cadastro(self):
-        return pagina_cadastros()
+        return self.pagina_cadastros()
+
 
     def cadastrar_cliente(self):
         return self._cadastrar(
             lambda b: b.cadastrar_cliente,
             "Cliente cadastrado com sucesso!",
-            cpf="cpf", nome="nome",
-            data_nascimento="data_nascimento", numero_telefone="numero_telefone",
+            nome="nome",
+            cpf="cpf",
+            telefone="telefone",
+            email="email",
+            numero_agencia="numero_agencia",
         )
 
+
+    
     def cadastrar_conta(self):
         return self._cadastrar(
             lambda b: b.cadastrar_conta,
@@ -411,15 +589,17 @@ class BancoMisterApp:
             termo_busca="termo_busca",
             numero_conta="numero_conta",
             tipo="tipo",
+            numero_agencia="numero_agencia",
         )
+
 
     def pagina_lista(self):
         banco = self._banco()
         return pagina_listagem(
             clientes=[c.to_dict() for c in banco.clientes],
-            agencias=[banco.agencia.to_dict()],
+            agencias=[agencia.to_dict() for agencia in banco.agencias],
             contas=[c.to_dict() for c in banco.contas],
-        )
+    )
 
     def pagina_busca(self):
         tipo = request.args.get("tipo", "cliente")
@@ -460,6 +640,28 @@ class BancoMisterApp:
             return redirect(url_for("pagina_operacoes"))
 
         return pagina_operacoes_bancarias()
+
+    def pagina_extrato(self):
+        """Busca uma conta e apresenta seu extrato."""
+
+        numero_conta = request.args.get(
+            "numero_conta", ""
+        ).strip()
+
+        conta = None
+        mensagem = None
+
+        if numero_conta:
+            conta = self.banco.procurar_conta(numero_conta)
+
+            if conta is None:
+                mensagem = "Conta não encontrada."
+
+        return pagina_extrato(
+            numero_conta=numero_conta,
+            conta=conta,
+            mensagem=mensagem,
+        )
 
     def pagina_extremos_saldos(self):
         banco = self._banco()

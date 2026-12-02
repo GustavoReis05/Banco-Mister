@@ -84,12 +84,18 @@ class Cliente:
 
 
 
+    
     def removerConta(self, numeroConta):
-        """ Metodo para remover uma conta associada ao cliente através do numero da conta""" 
+        """Remove uma conta da lista de contas do cliente."""
+        numeroConta = str(numeroConta).strip()
+
         for conta in self._contas:
-            if conta.numero_conta == numeroConta:
+            if conta.numero == numeroConta:
                 self._contas.remove(conta)
-                break
+                return True
+
+        return False
+
 
 
     def atualizarCadastro(self, nome = None, telefone = None, email = None):
