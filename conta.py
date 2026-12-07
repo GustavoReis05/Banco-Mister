@@ -3,7 +3,6 @@ from datetime import datetime
 from abc import ABC, abstractmethod
 
 
-
 def validar_valor_operacao(valor):
     """Valida o valor informado para operações bancárias."""
     try:
@@ -28,6 +27,12 @@ def validar_valor_operacao(valor):
     return valor
 
 
+def proximo_mes(mes):
+    """Recebe 'AAAA-MM' e retorna o mês seguinte no mesmo formato."""
+    ano, m = map(int, mes.split("-"))
+    return f"{ano + m // 12}-{m % 12 + 1:02d}"
+
+
 class Conta(ABC):
 
     @property
@@ -41,7 +46,7 @@ class Conta(ABC):
         self._agencia = agencia
         self._saldo = float(saldo)
         self._transacoes = []
-
+        self._ultimoProcessamento = datetime.now().strftime("%Y-%m")
 
         if not all((
             self.numero,
@@ -66,7 +71,7 @@ class Conta(ABC):
             return ContaPoupanca(
                 numero, agencia, taxaRendimento=ContaPoupanca.TAXA_RENDIMENTO_PADRAO
             )
-        
+
         elif tipo == "ContaCorrente":
             return ContaCorrente(
                 numero, agencia, tarifaMensal=ContaCorrente.TARIFA_MENSAL_PADRAO
@@ -75,7 +80,6 @@ class Conta(ABC):
         else:
             raise ValueError("Tipo de conta inválido!")
 
-        
     @classmethod
     def from_dict(cls, dados, agencia):
         """Converte os dados do dicionário em objetos """
@@ -103,6 +107,9 @@ class Conta(ABC):
             raise ValueError("Tipo de conta inválido.")
 
         conta._transacoes = dados.get("transacoes", []).copy()
+        conta._ultimoProcessamento = dados.get(
+            "ultimoProcessamento", conta._ultimoProcessamento
+        )
 
         return conta
 
@@ -113,8 +120,10 @@ class Conta(ABC):
             "saldo": self._saldo,
             "agencia": self._agencia.numero,
             "tipo": self.__class__.__name__,
-            "transacoes": self._transacoes.copy()
+            "transacoes": self._transacoes.copy(),
+            "ultimoProcessamento": self._ultimoProcessamento
         }
+
     # ---------- Busca e listagem ----------
 
     @staticmethod
@@ -139,7 +148,6 @@ class Conta(ABC):
             if filtro(conta)
         ]
 
-
     def validar_destino(self, destino):
         if self.numero == destino.numero:
             raise ValueError(
@@ -153,7 +161,6 @@ class Conta(ABC):
         """Realiza um saque na conta a depender do tipo """
         pass
 
-
     def depositar(self, valor):
         """Realiza um depósito na conta."""
         valor = validar_valor_operacao(valor)
@@ -163,7 +170,6 @@ class Conta(ABC):
         self.registrarTransacao("deposito", valor)
 
         return f"Depósito de R$ {valor:.2f} realizado com sucesso!"
-    
 
     def transferir(self, destino, valor):
         """Transfere um valor para outra conta."""
@@ -182,7 +188,6 @@ class Conta(ABC):
 
         return "Transferência realizada com sucesso!"
 
-
     def registrarTransacao(self, tipo, valor):
         """Registra uma operação no histórico da conta."""
 
@@ -194,11 +199,37 @@ class Conta(ABC):
 
         self._transacoes.append(transacao)
 
-
     def emitirExtrato(self):
-            """Retorna o histórico de operações"""
-            return self._transacoes.copy()
-    
+        """Retorna o histórico de operações"""
+        return self._transacoes.copy()
+
+    # ---------- Processamento mensal ----------
+
+    @abstractmethod
+    def _aplicarMensalidade(self):
+        """Aplica a tarifa ou o rendimento de um mês."""
+        pass
+
+    def processarMensalidades(self):
+        """Aplica todos os meses pendentes, sem repetir os já processados."""
+        mes_atual = datetime.now().strftime("%Y-%m")
+
+        while self._ultimoProcessamento < mes_atual:
+            self._aplicarMensalidade()
+            self._ultimoProcessamento = proximo_mes(self._ultimoProcessamento)
+
+    @staticmethod
+    def processar_todas(lista_contas):
+        """Processa todas as contas e retorna as que falharam."""
+        falhas = []
+
+        for conta in lista_contas:
+            try:
+                conta.processarMensalidades()
+            except ValueError as erro:
+                falhas.append((conta.numero, str(erro)))
+
+        return falhas
 
     # ---------- Cálculos e indicadores ----------
 
@@ -227,8 +258,8 @@ class Conta(ABC):
     def calcular_indicadores_saldos(lista_contas):
         """Calcula os indicadores para o dashboard."""
         saldos = [
-           conta.getSaldo()
-           for conta in lista_contas
+            conta.getSaldo()
+            for conta in lista_contas
         ]
 
         total = Conta.somar_saldos(lista_contas)
@@ -252,13 +283,12 @@ class ContaCorrente(Conta):
 
     TARIFA_MENSAL_PADRAO = 15.0  # valor das contas novas
 
-    def __init__(self, numero, agencia, saldo=0.0, limiteChequeEspecial=0.0, tarifaMensal=0.0, chavesPix = None):
+    def __init__(self, numero, agencia, saldo=0.0, limiteChequeEspecial=0.0, tarifaMensal=0.0, chavesPix=None):
         super().__init__(numero, agencia, saldo)
 
         self._limiteChequeEspecial = float(limiteChequeEspecial)
         self._tarifaMensal = float(tarifaMensal)
         self._chavesPix = list(chavesPix) if chavesPix is not None else []
-        
 
     @property
     def limiteChequeEspecial(self):
@@ -271,7 +301,7 @@ class ContaCorrente(Conta):
     @property
     def chavesPix(self):
         return self._chavesPix.copy()
-    
+
     @property
     def tipo(self):
         return "corrente"
@@ -287,7 +317,6 @@ class ContaCorrente(Conta):
 
         return dados
 
-    
     def sacar(self, valor):
         """Implementação do saque levando em consideração o cheque especial"""
         valor = validar_valor_operacao(valor)
@@ -296,7 +325,7 @@ class ContaCorrente(Conta):
             raise ValueError("Saldo e limite do cheque especial insuficientes.")
 
         self._saldo -= valor
-        
+
         self.registrarTransacao("saque", valor)
 
         return True
@@ -306,12 +335,16 @@ class ContaCorrente(Conta):
         # Primeiro é verificado se o valor em saldo e o limite especial permitem que o desconto da tarifa seja realizado
         if self._tarifaMensal > self._saldo + self._limiteChequeEspecial:
             raise ValueError("Saldo e limite do cheque especial insuficientes.")
-        
+
         self._saldo -= self._tarifaMensal
 
         self.registrarTransacao("tarifa_mensal", self._tarifaMensal)
 
         return True
+
+    def _aplicarMensalidade(self):
+        if self._tarifaMensal > 0:
+            self.cobrarTarifaMensal()
 
     def cadastrarChavePix(self, chave):
         chave = str(chave).strip()
@@ -327,7 +360,6 @@ class ContaCorrente(Conta):
         return True
 
 
-    
 class ContaPoupanca(Conta):
 
     TAXA_RENDIMENTO_PADRAO = 0.005  # 0,5% ao mês, nas contas novas
@@ -336,8 +368,6 @@ class ContaPoupanca(Conta):
         super().__init__(numero, agencia, saldo)
 
         self._taxaRendimento = float(taxaRendimento)
-
-
 
     def to_dict(self):
         """Converte os dados da conta poupança em um dicionário."""
@@ -370,17 +400,20 @@ class ContaPoupanca(Conta):
 
         return True
 
-
     def aplicarRendimento(self):
         """Aplica o rendimento ao saldo da poupança."""
 
-        rendimento = self._saldo * self.taxaRendimento
+        rendimento = round(self._saldo * self.taxaRendimento, 2)
 
-        self._saldo += rendimento
+        self._saldo = round(self._saldo + rendimento, 2)
 
         self.registrarTransacao("rendimento", rendimento)
 
         return rendimento
+
+    def _aplicarMensalidade(self):
+        if self._saldo > 0:
+            self.aplicarRendimento()
 
     def consultarProjecaoRendimento(self, meses):
         """Projeta o valor do rendimento para um numero determinado de meses"""
@@ -404,4 +437,3 @@ class ContaPoupanca(Conta):
         self.registrarTransacao("resgate total", valorResgatado)
 
         return valorResgatado
-
