@@ -284,31 +284,59 @@ def pagina_listagem(clientes, agencias, contas):
 
 
 
-def _detalhes_resultado(tipo, r):
+def _detalhes_resultado(tipo, resultado):
+
     if tipo == "cliente":
         return [
-            ("CPF:", r.get("cpf")),
-            ("Nome:", r.get("nome")),
-            ("Telefone:", r.get("telefone")),
-            ("Email:", r.get("email")),
+            ("CPF:", resultado.get("cpf")),
+            ("Nome:", resultado.get("nome")),
+            ("Telefone:", resultado.get("telefone")),
+            ("Email:", resultado.get("email")),
         ]
 
     if tipo == "conta":
-        return [
-            ("Número da Conta:", r.get("numero")),
-            ("Agência:", r.get("agencia")),
-            ("Tipo:", r.get("tipo")),
-            ("Saldo:", moeda(r.get("saldo", 0))),
+        detalhes = [
+            ("Titular:", resultado.get("titular", "Não identificado")),
+            ("Número da Conta:", resultado.get("numero")),
+            ("Agência:", resultado.get("agencia")),
+            ("Tipo:", resultado.get("tipo")),
+            ("Saldo:", moeda(resultado.get("saldo", 0))),
         ]
+
+        if resultado.get("tipo") == "ContaCorrente":
+            detalhes.append(
+                ("Tarifa mensal:", moeda(resultado.get("tarifaMensal", 0)))
+            )
+
+            chaves = resultado.get("chavesPix", [])
+
+            if chaves:
+                detalhes.append(
+                    ("Chaves Pix:", ", ".join(chaves))
+                )
+            else:
+                detalhes.append(
+                    ("Chaves Pix:", "Nenhuma chave cadastrada")
+                )
+
+        elif resultado.get("tipo") == "ContaPoupanca":
+            taxa = resultado.get("taxaRendimento", 0)
+
+            detalhes.append(
+                ("Taxa de rendimento mensal:", f"{taxa * 100:.2f}%")
+            )
+
+        return detalhes
 
     if tipo == "agencia":
         return [
-            ("Número:", r.get("numero")),
-            ("Nome:", r.get("nome")),
-            ("Endereço:", r.get("endereco")),
+            ("Número:", resultado.get("numero")),
+            ("Nome:", resultado.get("nome")),
+            ("Endereço:", resultado.get("endereco")),
         ]
 
     return []
+
 
 
 def pagina_consulta(tipo, termo, resultado, mensagem):
@@ -329,7 +357,14 @@ def pagina_consulta(tipo, termo, resultado, mensagem):
             *[
                 h.div(
                     h.h4(cliente["nome"], classe="cliente-nome"),
-                    h.p(f"CPF: {cliente['cpf']}", classe="cliente-cpf"),
+
+                        h.div(
+                            h.p(f"CPF: {cliente['cpf']}"),
+                            h.p(f"Telefone: {cliente['telefone']}"),
+                            h.p(f"E-mail: {cliente['email']}"),
+                            classe="cliente-dados"
+                        ),
+                    
 
                     h.ul([
                         h.li(
@@ -385,36 +420,153 @@ def pagina_consulta(tipo, termo, resultado, mensagem):
     )
 
 
+
 def pagina_operacoes_bancarias():
     return _pagina(
         "Operações", "operacoes.css",
         h.h1("Operações Bancárias"),
         _mensagens_flash(),
+
+        # DEPÓSITO
+        h.h2("Depósito"),
         h.form(
-            _campo(
-                "Operação:",
-                h.select(
-                    h.option("Depositar", value="depositar"),
-                    h.option("Sacar", value="sacar"),
-                    h.option("Transferir", value="transferir"),
-                    name="operacao", required=True,
-                ),
+            h.input(
+                type="hidden",
+                name="operacao",
+                value="depositar"
             ),
-            _campo("Número da Conta (Origem):", h.input(type="text", name="numero_conta", required=True)),
+
             _campo(
-                "Número da Conta de Destino (apenas para Transferência):",
-                h.input(type="text", name="numero_destino", placeholder="Opcional para saque/depósito"),
+                "CPF do titular: ",
+                h.input(
+                    type="text",
+                    name="cpf",
+                    required=True
+                )
+
             ),
+
+            _campo(
+                "Número da Conta:",
+                h.input(
+                    type="text",
+                    name="numero_conta",
+                    required=True
+                )
+            ),
+
             _campo(
                 "Valor (R$):",
-                h.input(type="text", name="valor", placeholder="Ex: 150.00", required=True),
+                h.input(
+                    type="text",
+                    name="valor",
+                    required=True
+                )
             ),
-            h.button("Executar Operação", type="submit"),
-            action=url_for("pagina_operacoes"), method="POST",
+
+            h.button("Depositar", type="submit"),
+            action=url_for("pagina_operacoes"),
+            method="POST"
         ),
+
+        h.hr(),
+
+        # SAQUE
+        h.h2("Saque"),
+        h.form(
+            h.input(
+                type="hidden",
+                name="operacao",
+                value="sacar"
+            ),
+
+            _campo(
+                "CPF do Titular:",
+                h.input(
+                    type="text",
+                    name="cpf",
+                    required=True
+                )
+            ),
+
+            _campo(
+                "Número da Conta:",
+                h.input(
+                    type="text",
+                    name="numero_conta",
+                    required=True
+                )
+            ),
+
+            _campo(
+                "Valor (R$):",
+                h.input(
+                    type="text",
+                    name="valor",
+                    required=True
+                )
+            ),
+
+            h.button("Sacar", type="submit"),
+            action=url_for("pagina_operacoes"),
+            method="POST"
+        ),
+
+        h.hr(),
+
+        # TRANSFERÊNCIA
+        h.h2("Transferência"),
+        h.form(
+            h.input(
+                type="hidden",
+                name="operacao",
+                value="transferir"
+            ),
+
+            _campo(
+                "CPF do Titular da conta de origem:",
+                h.input(
+                    type="text",
+                    name="cpf",
+                    required=True
+                )
+            ),
+
+            _campo(
+                "Conta de Origem:",
+                h.input(
+                    type="text",
+                    name="numero_conta",
+                    required=True
+                )
+            ),
+
+            _campo(
+                "Conta de Destino:",
+                h.input(
+                    type="text",
+                    name="numero_destino",
+                    required=True
+                )
+            ),
+
+            _campo(
+                "Valor (R$):",
+                h.input(
+                    type="text",
+                    name="valor",
+                    required=True
+                )
+            ),
+
+            h.button("Transferir", type="submit"),
+            action=url_for("pagina_operacoes"),
+            method="POST"
+        )
     )
 
-def pagina_extrato(numero_conta="", conta=None, mensagem=None):
+
+def pagina_extrato(numero_conta="", conta=None, titular=None, mensagem=None):
     """Constrói a página de consulta ao extrato bancário."""
 
     if conta is None:
@@ -452,12 +604,20 @@ def pagina_extrato(numero_conta="", conta=None, mensagem=None):
 
         bloco_extrato = [
             h.h2(f"Extrato da Conta {conta.numero}"),
-            h.p(f"Agência: {conta.agencia.numero}"),
-            h.p(f"Tipo: {conta.tipo}"),
-            h.p(f"Saldo atual: {moeda(conta.getSaldo())}"),
+
+            h.div(
+                h.p(f"Titular: {titular.nome if titular else 'Não identificado'}"),
+                h.p(f"CPF: {titular.cpf if titular else 'Não identificado'}"),
+                h.p(f"Agência: {conta.agencia.numero}"),
+                h.p(f"Tipo: {conta.tipo}"),
+                h.p(f"Saldo atual: {moeda(conta.getSaldo())}"),
+                classe="dados-extrato"
+            ),
+
             h.hr(),
             bloco_extrato,
         ]
+
 
     return _pagina(
         "Extrato Bancário",
@@ -521,7 +681,7 @@ def pagina_servicos(numero_conta="", meses="", projecao=None, mensagem=None):
         h.h2("Atualizar Cadastro"),
         h.p("Deixe em branco os campos que não deseja alterar."),
         h.form(
-            _campo("Cliente (CPF ou Nome):",
+            _campo("Cliente (CPF):",
                    h.input(type="text", name="termo_busca", required=True)),
             _campo("Novo Nome:", h.input(type="text", name="nome")),
             _campo("Novo Telefone:", h.input(type="text", name="telefone")),
@@ -630,10 +790,10 @@ class BancoMisterApp:
 
 
     OPERACOES = {
-        "sacar": lambda banco, f: banco.sacar(f.get("numero_conta", ""), f.get("valor", "")),
-        "depositar": lambda banco, f: banco.depositar(f.get("numero_conta", ""), f.get("valor", "")),
+        "sacar": lambda banco, f: banco.sacar(f.get("cpf", ""), f.get("numero_conta", ""), f.get("valor", "")),
+        "depositar": lambda banco, f: banco.depositar(f.get("cpf", ""), f.get("numero_conta", ""), f.get("valor", "")),
         "transferir": lambda banco, f: banco.transferir(
-            f.get("numero_conta", ""), f.get("numero_destino", ""), f.get("valor", "")
+            f.get("cpf", ""),f.get("numero_conta", ""), f.get("numero_destino", ""), f.get("valor", "")
         ),
     }
 
@@ -777,8 +937,15 @@ class BancoMisterApp:
 
                 if conta is not None:
                     resultado = conta.to_dict()
+
+                    for cliente in self.banco.clientes:
+                        if conta in cliente.getContas():
+                            resultado["titular"] = cliente.nome
+                            break
+
                 else:
                     mensagem = "Conta não encontrada."
+
 
             elif tipo == "agencia":
                 agencia = self.banco.procurar_agencia(termo)
@@ -812,12 +979,10 @@ class BancoMisterApp:
 
     def pagina_extrato(self):
         """Busca uma conta e apresenta seu extrato."""
-
-        numero_conta = request.args.get(
-            "numero_conta", ""
-        ).strip()
+        numero_conta = request.args.get("numero_conta", "").strip()
 
         conta = None
+        titular = None
         mensagem = None
 
         if numero_conta:
@@ -826,10 +991,17 @@ class BancoMisterApp:
             if conta is None:
                 mensagem = "Conta não encontrada."
 
+            else:
+                for cliente in self.banco.clientes:
+                    if conta in cliente.getContas():
+                        titular = cliente
+                        break
+
         return pagina_extrato(
             numero_conta=numero_conta,
             conta=conta,
-            mensagem=mensagem,
+            titular= titular,
+            mensagem=mensagem
         )
 
     def pagina_servicos(self):
@@ -892,7 +1064,6 @@ class BancoMisterApp:
             if not self._salvou:
                 self.banco.salvar()
                 self._salvou = True
-
 
 aplicacao = BancoMisterApp()
 app = aplicacao.flask

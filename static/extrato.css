@@ -1,0 +1,187 @@
+/* Título principal */
+h1 {
+    color: #17324d;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+
+/* Formulário de consulta */
+form {
+    background-color: #ffffff;
+    max-width: 550px;
+    margin: 20px auto 30px;
+    padding: 28px;
+    border: 1px solid #e0e6ed;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+form label {
+    display: block;
+    color: #24364b;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+form input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 15px;
+    background-color: #ffffff;
+    color: #24364b;
+}
+
+form input:focus {
+    outline: none;
+    border-color: #008bb5;
+    box-shadow: 0 0 0 3px rgba(0, 139, 181, 0.12);
+}
+
+/* Botão de consulta */
+form button {
+    background-color: #008bb5;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+form button:hover {
+    background-color: #006e91;
+}
+
+/* Título do resultado */
+h2 {
+    color: #17324d;
+    font-size: 22px;
+    margin-top: 25px;
+    margin-bottom: 18px;
+}
+
+/* Dados do titular e da conta */
+.dados-extrato {
+    background-color: #ffffff;
+    border: 1px solid #e0e6ed;
+    border-left: 4px solid #008bb5;
+    border-radius: 10px;
+    padding: 25px;
+    margin: 20px 0 25px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+/* Informações organizadas à esquerda */
+.dados-extrato p {
+    display: block;
+    position: static;
+    float: none;
+    width: auto;
+    margin: 0 0 12px;
+    padding: 0;
+    text-align: left;
+    color: #344054;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.dados-extrato p:last-child {
+    margin-bottom: 0;
+}
+
+/* Divisão entre dados e movimentações */
+hr {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 24px 0;
+}
+
+/* Tabela do extrato */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: #ffffff;
+    border: 1px solid #e0e6ed;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 20px;
+    font-size: 14px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+}
+
+/* Cabeçalho da tabela */
+table th {
+    background-color: #17324d;
+    color: #ffffff;
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 600;
+}
+
+/* Células */
+table td {
+    padding: 13px 16px;
+    text-align: left;
+    color: #344054;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Linhas alternadas */
+table tbody tr:nth-child(even) {
+    background-color: #f3f7fb;
+}
+
+/* Destaque ao passar o mouse */
+table tbody tr:hover {
+    background-color: #eaf4fa;
+}
+
+/* Valores monetários alinhados à direita */
+table th:last-child,
+table td:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Mensagens */
+.mensagem-extrato {
+    background-color: #eaf4fa;
+    border-left: 4px solid #008bb5;
+    border-radius: 6px;
+    padding: 15px;
+    color: #17324d;
+    margin: 20px 0;
+}
+
+/* Ajustes para telas pequenas */
+@media (max-width: 600px) {
+    h1 {
+        font-size: 24px;
+    }
+
+    form {
+        padding: 18px;
+    }
+
+    .dados-extrato {
+        padding: 18px;
+    }
+
+    table {
+        font-size: 12px;
+    }
+
+    table th,
+    table td {
+        padding: 10px 8px;
+        overflow-wrap: anywhere;
+    }
+}

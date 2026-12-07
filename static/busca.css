@@ -108,3 +108,65 @@ p strong {
     color: #24364b;
     font-size: 14px;
 }
+
+
+
+/* Cartão de cada cliente */
+.cliente-card {
+    background-color: #ffffff;
+    border: 1px solid #e0e6ed;
+    border-left: 4px solid #008bb5;
+    border-radius: 10px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+/* Nome do cliente */
+.cliente-nome {
+    color: #17324d;
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 15px 0;
+}
+
+/* Informações pessoais */
+.cliente-dados {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+/* Alinha todos os dados à esquerda */
+.cliente-card .cliente-dados p {
+    display: block;
+    float: none;
+    position: static;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    color: #344054;
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: left;
+}
+
+/* Lista de contas */
+.cliente-card .lista-contas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Cada conta cadastrada */
+.cliente-card .lista-contas li {
+    background-color: #f0f5fa;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    color: #24364b;
+    font-size: 14px;
+}

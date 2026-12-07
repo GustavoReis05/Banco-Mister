@@ -68,19 +68,6 @@ class Banco:
         self._repositorio.salvar(dados)
 
 
-    def cliente_existe(self, cpf):
-        """Verifica se um cliente já existe"""
-
-        if not cpf:
-            return None
-
-        for cliente in self.clientes:
-            if Cliente.somente_digitos(cliente.cpf) == cpf:
-                return True
-            
-        return False
-
-
     def procurar_cliente(self, cpf):
         """Verifica se um cliente já existe nos cadastros atraves do cpf e retorna o cliente"""
 
@@ -94,7 +81,8 @@ class Banco:
 
 
     def procurar_clientes(self, termo):
-        """Procura os clientes atraves do nome e retorna uma lista de clientes e contas desse cliente encontrados"""
+        """Procura clientes pelo nome e retorna seus dados e contas"""
+
         termo = str(termo).strip().lower()
 
         if not termo:
@@ -117,12 +105,28 @@ class Banco:
                 encontrados.append({
                     "nome": cliente.nome,
                     "cpf": cliente.cpf,
+                    "email": cliente.email,
+                    "telefone": cliente.telefone,
                     "contas": contas
                 })
 
         return encontrados
 
-    
+
+    def verificar_titularidade(self, cpf, conta):
+        """Verifica se uma conta informada pertence ao cliente dono do cpf informado"""
+        
+        cliente = self.procurar_cliente(cpf)
+
+        if cliente is None:
+            raise ValueError("Cliente não encontrado!")
+        
+        if conta not in cliente.getContas():
+            raise ValueError("Está conta não pertence ao cliente informado!")
+        
+        return cliente 
+
+
  
     def procurar_agencia(self, numero):
         """Busca uma agência pelo seu número."""
@@ -148,15 +152,6 @@ class Banco:
 
         return None
 
-    
- 
-    def _conta_para(self, numero):
-        conta = self.procurar_conta(numero)
-
-        if conta is None:
-            raise ValueError("Conta não encontrada!")
-
-        return conta
  
     
     
@@ -174,10 +169,8 @@ class Banco:
 
         novo = Cliente.criar(nome, cpf, telefone, email)
 
-        if any(Cliente.somente_digitos(c.cpf) == Cliente.somente_digitos(novo.cpf) 
-               for c in self.clientes
-            ):
-                raise ValueError("Já existe um cliente cadastrado com esse CPF")    
+        if self.procurar_cliente(cpf) is not None:
+            raise ValueError("Já existe um cliente cadastrado com esse CPF.")    
 
         agencia.adicionarCliente(novo)
         self.clientes.append(novo)
@@ -215,31 +208,58 @@ class Banco:
     # OPERAÇÕES
 
 
-    def sacar(self, numero_conta, valor):
-        conta = self._conta_para(numero_conta)
+    def sacar(self, cpf, numero_conta, valor):
+        """Verifica primeiramente a titularidade da conta e depois realiza a operação"""
+        conta = self.procurar_conta(numero_conta)
+
+        if conta is None:
+            raise ValueError("Conta não encontrada.")
+
+        self.verificar_titularidade(cpf, conta)
+
         valor = validar_valor_operacao(valor)
+
         conta.sacar(valor)
         return f"Saque de R$ {valor:.2f} realizado com sucesso!"
+
+    
  
-    def depositar(self, numero_conta, valor):
-        conta = self._conta_para(numero_conta)
+    def depositar(self, cpf, numero_conta, valor):
+        conta = self.procurar_conta(numero_conta)
+
+        if conta is None:
+            raise ValueError("Conta não encontrada.")
+
+        self.verificar_titularidade(cpf, conta)
+
         valor = validar_valor_operacao(valor)
+
         conta.depositar(valor)
         return f"Depósito de R$ {valor:.2f} realizado com sucesso!"
 
+    
+
  
-    def transferir(self, numero_origem, numero_destino, valor):
-        origem = self._conta_para(numero_origem)
+    def transferir(self, cpf, numero_origem, numero_destino, valor):
+        """Valida as contas e as titularidades e retira o valor da origem e credita no destino"""
+        origem = self.procurar_conta(numero_origem)
+        if origem is None:
+            raise ValueError("Conta de origem não encontrada.")
+
+        self.verificar_titularidade(cpf, origem)
+        
         destino = self.procurar_conta(numero_destino)
-
         if destino is None:
-            raise ValueError("Conta de destino não encontrada!")
+            raise ValueError("Conta de destino não encontrada.")
 
-        origem.validar_destino(destino)
+        
         valor = validar_valor_operacao(valor)
+
         origem.transferir(destino, valor)
 
         return "Transferência realizada com sucesso!"
+
+    
  
     # ------------------------------------------------------------- serviços
     def atualizar_cliente(self, termo_busca, nome="", telefone="", email=""):
@@ -262,7 +282,7 @@ class Banco:
 
     def encerrar_conta(self, numero_conta):
         """Encerra uma conta com saldo zero, removendo-a do cliente e do banco."""
-        conta = self._conta_para(numero_conta)
+        conta = self.procurar_conta(numero_conta)
 
         if round(conta.getSaldo(), 2) != 0:
             raise ValueError(
@@ -306,7 +326,7 @@ class Banco:
 
     def cadastrar_chave_pix(self, numero_conta, tipo_chave, chave=""):
         """Cadastra uma chave Pix (única no banco) em uma conta corrente."""
-        conta = self._conta_para(numero_conta)
+        conta = self.procurar_conta(numero_conta)
 
         if not isinstance(conta, ContaCorrente):
             raise ValueError("Chaves Pix só podem ser cadastradas em conta corrente.")
@@ -374,7 +394,7 @@ class Banco:
 
     def projetar_rendimento(self, numero_conta, meses):
         """Projeta o saldo de uma poupança após N meses (não altera a conta)."""
-        conta = self._conta_para(numero_conta)
+        conta = self.procurar_conta(numero_conta)
 
         if not isinstance(conta, ContaPoupanca):
             raise ValueError("A projeção de rendimentos só está disponível para conta poupança.")
@@ -400,7 +420,7 @@ class Banco:
 
     def resgatar_poupanca(self, numero_conta):
         """Resgata todo o saldo de uma conta poupança."""
-        conta = self._conta_para(numero_conta)
+        conta = self.procurar_conta(numero_conta)
 
         if not isinstance(conta, ContaPoupanca):
             raise ValueError("O resgate total só está disponível para conta poupança.")
