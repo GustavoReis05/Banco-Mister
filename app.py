@@ -70,10 +70,6 @@ LINKS_MENU = [
 ]
 
 
-def moeda(valor):
-    return f"R$ {float(valor):.2f}"
-
-
 def _menu():
     links = [h.a(texto, href=url_for(endpoint)) for endpoint, texto in LINKS_MENU]
     return [h.nav(Markup(" | ").join(links)), h.hr()]
@@ -118,6 +114,13 @@ def _lista_detalhes(itens):
 # ===========================================================================
 # Páginas
 # ===========================================================================
+
+
+def moeda(valor):
+    """Metodo para formatar os milhares dos valora monetários"""
+    return f"R$ {float(valor):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def pagina_inicio(numero_agencias, numero_clientes, numero_contas, indicadores):
     return _pagina(
         "Início", "index.css",
