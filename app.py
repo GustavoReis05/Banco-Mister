@@ -181,11 +181,11 @@ def pagina_cadastros():
         h.h2("Nova Conta"),
         h.form(
             _campo(
-                "Cliente (CPF ou Nome):",
+                "Cliente (CPF):",
                 h.input(
                     type="text",
                     name="termo_busca",
-                    placeholder="Digite o CPF ou nome do titular",
+                    placeholder="Digite o CPF do titular",
                     required=True,
                 ),
             ),
@@ -219,7 +219,7 @@ def pagina_cadastros():
             action=url_for("cadastrar_conta"),
             method="POST",
         ),
-    ),
+    )
 
 
 
@@ -312,26 +312,75 @@ def _detalhes_resultado(tipo, r):
 
 def pagina_consulta(tipo, termo, resultado, mensagem):
     opcoes = [
-        ("cliente", "Cliente (CPF ou Nome)"),
+        ("cliente", "Cliente (Nome)"),
         ("conta", "Conta (Número)"),
         ("agencia", "Agência (Código)"),
     ]
+
+    if tipo == "cliente" and isinstance(resultado, list):
+
+        bloco_resultado = [
+            h.h3(
+                f"Clientes encontrados: {len(resultado)}",
+                classe="titulo-resultados"
+            ),
+
+            *[
+                h.div(
+                    h.h4(cliente["nome"], classe="cliente-nome"),
+                    h.p(f"CPF: {cliente['cpf']}", classe="cliente-cpf"),
+
+                    h.ul([
+                        h.li(
+                            f"Conta: {conta['numero']} | "
+                            f"Tipo: {conta['tipo']} | "
+                            f"Saldo: {moeda(conta['saldo'])}"
+                        )
+                        for conta in cliente["contas"]
+                    ], classe="lista-contas")
+                    if cliente["contas"]
+                    else h.p("Nenhuma conta cadastrada."),
+
+                    classe="cliente-card"
+                )
+                for cliente in resultado
+            ]
+        ] if resultado else None
+
+    else:
+        bloco_resultado = [
+            h.h3("Resultado encontrado"),
+            _lista_detalhes(_detalhes_resultado(tipo, resultado))
+        ] if resultado else None
+
     return _pagina(
         "Busca", "busca.css",
         h.h1("Consultar Registros"),
+
         h.form(
             h.label("Buscar por:"),
-            h.select([h.option(texto, value=valor, selected=(tipo == valor)) for valor, texto in opcoes],
-                     name="tipo"),
-            h.input(type="text", name="termo", value=termo,
-                    placeholder="Digite o termo de busca", required=True),
+            h.select(
+                [
+                    h.option(texto, value=valor, selected=(tipo == valor))
+                    for valor, texto in opcoes
+                ],
+                name="tipo"
+            ),
+            h.input(
+                type="text",
+                name="termo",
+                value=termo,
+                placeholder="Digite sua pesquisa",
+                required=True
+            ),
             h.button("Pesquisar", type="submit"),
-            action=url_for("pagina_busca"), method="GET",
+            action=url_for("pagina_busca"),
+            method="GET"
         ),
-        h.br(),
-        h.p(h.strong(mensagem)) if mensagem else None,
-        [h.h3("Resultado Encontrado"), _lista_detalhes(_detalhes_resultado(tipo, resultado))]
-        if resultado else None,
+
+        h.hr(),
+        h.p(mensagem) if mensagem else None,
+        bloco_resultado
     )
 
 
@@ -566,7 +615,7 @@ class BancoMisterApp:
         )
 
     def pagina_cadastro(self):
-        return self.pagina_cadastros()
+        return pagina_cadastros()
 
 
     def cadastrar_cliente(self):
@@ -613,12 +662,13 @@ class BancoMisterApp:
             if not termo:
                 mensagem = "Informe um termo para realizar a busca."
             else:
-                buscar, mensagem_nao_encontrado = self.BUSCAS[tipo]
-                encontrado = buscar(self._banco(), termo)
-                if encontrado is None:
-                    mensagem = mensagem_nao_encontrado
-                else:
-                    resultado = encontrado.to_dict()
+                if tipo == "cliente":
+                    encontrados = self.banco.procurar_clientes(termo)
+
+                    if encontrados:
+                        resultado = encontrados
+                    else:
+                        mensagem = "Nenhum cliente encontrado."
 
         return pagina_consulta(tipo, termo, resultado, mensagem)
 

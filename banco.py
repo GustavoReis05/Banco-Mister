@@ -61,18 +61,62 @@ class Banco:
         dados = [agencia.to_dict() for agencia in self.agencias]
 
         self._repositorio.salvar(dados)
- 
-    # ------------------------------------------------------------ buscas
-    def procurar_cliente(self, termo):
-        """Por CPF ou nome. Retorna None se não achar ou se for ambíguo."""
-        termo = termo.strip()
-        if not termo:
+
+
+    def cliente_existe(self, cpf):
+        """Verifica se um cliente já existe"""
+
+        if not cpf:
             return None
-        exato = next((c for c in self.clientes if c.corresponde_exato(termo)), None)
-        if exato:
-            return exato
-        candidatos = [c for c in self.clientes if c.corresponde_parcial(termo)]
-        return candidatos[0] if len(candidatos) == 1 else None
+
+        for cliente in self.clientes:
+            if Cliente.somente_digitos(cliente.cpf) == cpf:
+                return True
+            
+        return False
+
+
+    def procurar_cliente(self, cpf):
+        """Verifica se um cliente já existe nos cadastros atraves do cpf e retorna o cliente"""
+
+        cpf = Cliente.somente_digitos(cpf)
+
+        for cliente in self.clientes:
+            if Cliente.somente_digitos(cliente.cpf) == cpf:
+                return cliente
+
+        return None
+
+
+    def procurar_clientes(self, termo):
+        """Procura os clientes atraves do nome e retorna uma lista de clientes e contas desse cliente encontrados"""
+        termo = str(termo).strip().lower()
+
+        if not termo:
+            return []
+
+        encontrados = []
+
+        for cliente in self.clientes:
+            if termo in cliente.nome.lower():
+
+                contas = []
+
+                for conta in cliente.getContas():
+                    contas.append({
+                        "numero": conta.numero,
+                        "tipo": conta.tipo,
+                        "saldo": conta.getSaldo()
+                    })
+
+                encontrados.append({
+                    "nome": cliente.nome,
+                    "cpf": cliente.cpf,
+                    "contas": contas
+                })
+
+        return encontrados
+
     
  
     def procurar_agencia(self, numero):
@@ -109,7 +153,12 @@ class Banco:
 
         return conta
  
-    # ----------------------------------------------------------- cadastros
+    
+    
+    
+    # CADASTROS
+
+
     def cadastrar_cliente(self, nome, cpf, telefone, email, numero_agencia):
         """cadastro de cliente e o associa a uma agencia"""
 
@@ -157,7 +206,10 @@ class Banco:
 
         return nova
  
-    # ----------------------------------------------------------- operações
+    
+    # OPERAÇÕES
+
+
     def sacar(self, numero_conta, valor):
         conta = self._conta_para(numero_conta)
         valor = validar_valor_operacao(valor)

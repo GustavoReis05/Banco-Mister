@@ -112,24 +112,33 @@ class Cliente:
 
     
     def corresponde_exato(self, termo):
+        """Verifica se o termo pesquisado (nome ou cpf), é exatamente igual a algum termo já cadastrado"""
         termo = str(termo).strip().lower()
 
         cpf_informado = self.somente_digitos(termo)
         cpf_cliente = self.somente_digitos(self.cpf)
 
-        return (
-            cpf_informado == cpf_cliente
-            or self.nome.lower() == termo
-        )
+        if cpf_informado == cpf_cliente:
+            return True
+
+        if termo == self.nome.lower():
+            return True
+
+        return False
 
 
     def corresponde_parcial(self, termo):
+        """Verifica se o termo pesquisado (nome), esta contido em algum dos nomes cadastrados"""
         termo = str(termo).strip().lower()
 
         if not termo:
             return False
 
-        return termo in self.nome.lower()
+        if termo in self.nome.lower():
+            return True
+
+        return False
+    
 
     
     @staticmethod
