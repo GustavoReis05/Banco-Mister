@@ -540,14 +540,7 @@ def pagina_encerramento():
 class BancoMisterApp:
     """Encapsula o Flask, as rotas e o acesso ao Banco."""
 
-    BUSCAS = {
-        "cliente": (
-            lambda banco, termo: banco.procurar_cliente(termo),
-            "Cliente não encontrado ou nome ambíguo. Informe o CPF ou o nome completo.",
-        ),
-        "agencia": (lambda banco, termo: banco.procurar_agencia(termo), "Agência não encontrada."),
-        "conta": (lambda banco, termo: banco.procurar_conta(termo), "Conta não encontrada."),
-    }
+
 
     OPERACOES = {
         "sacar": lambda banco, f: banco.sacar(f.get("numero_conta", ""), f.get("valor", "")),
@@ -650,27 +643,46 @@ class BancoMisterApp:
             contas=[c.to_dict() for c in banco.contas],
     )
 
+    
     def pagina_busca(self):
+        """Página responsável pelas buscas de clientes, contas ou agencias"""
         tipo = request.args.get("tipo", "cliente")
         termo = request.args.get("termo", "").strip()
-        resultado, mensagem = None, None
+        
+        resultado= None
+        mensagem= None
 
-        if tipo not in self.BUSCAS:
-            tipo = "cliente"
-            mensagem = "Selecione um tipo de busca válido."
-        elif "termo" in request.args:
+        if "termo" in request.args:
+
             if not termo:
                 mensagem = "Informe um termo para realizar a busca."
-            else:
-                if tipo == "cliente":
-                    encontrados = self.banco.procurar_clientes(termo)
 
-                    if encontrados:
-                        resultado = encontrados
-                    else:
-                        mensagem = "Nenhum cliente encontrado."
+            elif tipo == "cliente":
+                encontrados = self.banco.procurar_clientes(termo)
+
+                if encontrados:
+                    resultado = encontrados
+                else:
+                    mensagem = "Nenhum cliente encontrado."
+
+            elif tipo == "conta":
+                conta = self.banco.procurar_conta(termo)
+
+                if conta is not None:
+                    resultado = conta.to_dict()
+                else:
+                    mensagem = "Conta não encontrada."
+
+            elif tipo == "agencia":
+                agencia = self.banco.procurar_agencia(termo)
+
+                if agencia is not None:
+                    resultado = agencia.to_dict()
+                else:
+                    mensagem = "Agência não encontrada."
 
         return pagina_consulta(tipo, termo, resultado, mensagem)
+
 
     def pagina_operacoes(self):
         if request.method == "POST":
