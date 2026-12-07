@@ -1,9 +1,11 @@
 """Camada de serviço: guarda as coleções, aplica regras e persiste em JSON."""
 import json
+import re
+import uuid
 from pathlib import Path
 from agencia import Agencia
 from cliente import Cliente
-from conta import Conta, validar_valor_operacao
+from conta import Conta, ContaCorrente, ContaPoupanca, validar_valor_operacao
  
  
 class RepositorioJSON:
@@ -30,6 +32,9 @@ class RepositorioJSON:
  
  
 class Banco:
+    LIMITE_CHAVES_PIX = 5
+    MAXIMO_MESES_PROJECAO = 1200
+
     def __init__(self, repositorio):
         self._repositorio = repositorio
         dados = repositorio.carregar()
@@ -236,6 +241,174 @@ class Banco:
 
         return "Transferência realizada com sucesso!"
  
+    # ------------------------------------------------------------- serviços
+    def atualizar_cliente(self, termo_busca, nome="", telefone="", email=""):
+        """Atualiza nome, telefone e/ou e-mail. Campos em branco são mantidos."""
+        cliente = self.procurar_cliente(termo_busca)
+
+        if cliente is None:
+            raise ValueError(
+                "Cliente não encontrado ou nome ambíguo. Informe o CPF ou o nome completo."
+            )
+
+        nome, telefone, email = (str(v).strip() or None for v in (nome, telefone, email))
+
+        if nome is None and telefone is None and email is None:
+            raise ValueError("Informe ao menos um dado para atualizar.")
+
+        cliente.atualizarCadastro(nome, telefone, email)
+
+        return "Cadastro atualizado com sucesso!"
+
+    def encerrar_conta(self, numero_conta):
+        """Encerra uma conta com saldo zero, removendo-a do cliente e do banco."""
+        conta = self._conta_para(numero_conta)
+
+        if round(conta.getSaldo(), 2) != 0:
+            raise ValueError(
+                "Só é possível encerrar contas com saldo zero. "
+                f"Saldo atual: R$ {conta.getSaldo():.2f}."
+            )
+
+        for cliente in self.clientes:
+            if cliente.removerConta(conta.numero):
+                break
+
+        self.contas.remove(conta)
+
+        return f"Conta {conta.numero} encerrada com sucesso!"
+
+    @staticmethod
+    def _normalizar_chave_pix(tipo, chave):
+        """Valida a chave conforme o tipo e devolve a forma que será guardada."""
+        chave = str(chave).strip()
+
+        if tipo == "cpf":
+            if not Cliente.validar_cpf(chave):
+                raise ValueError("CPF inválido.")
+            return Cliente.somente_digitos(chave)
+
+        if tipo == "email":
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", chave):
+                raise ValueError("E-mail inválido.")
+            return chave.lower()
+
+        if tipo == "telefone":
+            digitos = Cliente.somente_digitos(chave)
+            if len(digitos) not in (10, 11):
+                raise ValueError("Telefone inválido. Informe o DDD e o número.")
+            return digitos
+
+        if tipo == "aleatoria":
+            return str(uuid.uuid4())
+
+        raise ValueError("Tipo de chave Pix inválido.")
+
+    def cadastrar_chave_pix(self, numero_conta, tipo_chave, chave=""):
+        """Cadastra uma chave Pix (única no banco) em uma conta corrente."""
+        conta = self._conta_para(numero_conta)
+
+        if not isinstance(conta, ContaCorrente):
+            raise ValueError("Chaves Pix só podem ser cadastradas em conta corrente.")
+
+        if len(conta.chavesPix) >= self.LIMITE_CHAVES_PIX:
+            raise ValueError(
+                f"Limite de {self.LIMITE_CHAVES_PIX} chaves Pix por conta atingido."
+            )
+
+        chave = self._normalizar_chave_pix(tipo_chave, chave)
+
+        if any(isinstance(c, ContaCorrente) and chave in c.chavesPix for c in self.contas):
+            raise ValueError("Chave Pix já cadastrada.")
+
+        conta.cadastrarChavePix(chave)
+
+        return f"Chave Pix cadastrada com sucesso: {chave}"
+
+    def cobrar_tarifa_mensal(self):
+        """Cobra a tarifa mensal de todas as contas correntes que tenham tarifa."""
+        cobradas, total, sem_saldo = 0, 0.0, []
+
+        for conta in self.contas:
+            if not isinstance(conta, ContaCorrente) or conta.tarifaMensal <= 0:
+                continue
+
+            try:
+                conta.cobrarTarifaMensal()
+            except ValueError:
+                sem_saldo.append(conta.numero)
+            else:
+                cobradas += 1
+                total += conta.tarifaMensal
+
+        if not cobradas and not sem_saldo:
+            raise ValueError("Nenhuma conta corrente com tarifa mensal para cobrar.")
+
+        mensagem = f"Tarifa mensal cobrada de {cobradas} conta(s): R$ {total:.2f} no total."
+
+        if sem_saldo:
+            mensagem += f" Sem saldo nem limite suficientes: {', '.join(sem_saldo)}."
+
+        return mensagem
+
+    def aplicar_rendimentos(self):
+        """Aplica o rendimento em todas as poupanças com saldo e taxa."""
+        aplicados, total = 0, 0.0
+
+        for conta in self.contas:
+            if (
+                isinstance(conta, ContaPoupanca)
+                and conta.taxaRendimento > 0
+                and conta.getSaldo() > 0
+            ):
+                total += conta.aplicarRendimento()
+                aplicados += 1
+
+        if not aplicados:
+            raise ValueError("Nenhuma poupança com saldo e taxa de rendimento para aplicar.")
+
+        return (
+            f"Rendimento aplicado em {aplicados} poupança(s): "
+            f"R$ {total:.2f} creditados no total."
+        )
+
+    def projetar_rendimento(self, numero_conta, meses):
+        """Projeta o saldo de uma poupança após N meses (não altera a conta)."""
+        conta = self._conta_para(numero_conta)
+
+        if not isinstance(conta, ContaPoupanca):
+            raise ValueError("A projeção de rendimentos só está disponível para conta poupança.")
+
+        try:
+            meses = int(str(meses).strip())
+        except ValueError:
+            raise ValueError("Informe a quantidade de meses com um número inteiro.")
+
+        if not 0 <= meses <= self.MAXIMO_MESES_PROJECAO:
+            raise ValueError(f"Informe de 0 a {self.MAXIMO_MESES_PROJECAO} meses.")
+
+        saldo_projetado = conta.consultarProjecaoRendimento(meses)
+
+        return {
+            "numero_conta": conta.numero,
+            "meses": meses,
+            "taxa": conta.taxaRendimento,
+            "saldo_atual": conta.getSaldo(),
+            "saldo_projetado": saldo_projetado,
+            "rendimento": saldo_projetado - conta.getSaldo(),
+        }
+
+    def resgatar_poupanca(self, numero_conta):
+        """Resgata todo o saldo de uma conta poupança."""
+        conta = self._conta_para(numero_conta)
+
+        if not isinstance(conta, ContaPoupanca):
+            raise ValueError("O resgate total só está disponível para conta poupança.")
+
+        valor = conta.resgateTotal()
+
+        return f"Resgate total de R$ {valor:.2f} realizado com sucesso!"
+
     # ---------------------------------------------------------- indicadores
     def _saldos(self):
         """Retorna uma lista com os saldos de todas as contas."""

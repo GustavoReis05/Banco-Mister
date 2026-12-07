@@ -63,10 +63,14 @@ class Conta(ABC):
     @classmethod
     def criar(cls, tipo, numero, agencia):
         if tipo == "ContaPoupanca":
-            return ContaPoupanca(numero, agencia)
+            return ContaPoupanca(
+                numero, agencia, taxaRendimento=ContaPoupanca.TAXA_RENDIMENTO_PADRAO
+            )
         
         elif tipo == "ContaCorrente":
-            return ContaCorrente(numero, agencia)
+            return ContaCorrente(
+                numero, agencia, tarifaMensal=ContaCorrente.TARIFA_MENSAL_PADRAO
+            )
 
         else:
             raise ValueError("Tipo de conta inválido!")
@@ -246,6 +250,8 @@ class Conta(ABC):
 
 class ContaCorrente(Conta):
 
+    TARIFA_MENSAL_PADRAO = 15.0  # valor das contas novas
+
     def __init__(self, numero, agencia, saldo=0.0, limiteChequeEspecial=0.0, tarifaMensal=0.0, chavesPix = None):
         super().__init__(numero, agencia, saldo)
 
@@ -324,6 +330,8 @@ class ContaCorrente(Conta):
     
 class ContaPoupanca(Conta):
 
+    TAXA_RENDIMENTO_PADRAO = 0.005  # 0,5% ao mês, nas contas novas
+
     def __init__(self, numero, agencia, saldo=0.0, taxaRendimento=0.0):
         super().__init__(numero, agencia, saldo)
 
@@ -396,5 +404,4 @@ class ContaPoupanca(Conta):
         self.registrarTransacao("resgate total", valorResgatado)
 
         return valorResgatado
-
 

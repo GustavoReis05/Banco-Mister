@@ -65,6 +65,7 @@ LINKS_MENU = [
     ("pagina_busca", "Busca"),
     ("pagina_operacoes", "Operações"),
     ("pagina_extrato", "Extrato"),
+    ("pagina_servicos", "Serviços"),
     ("pagina_extremos_saldos", "Extremos de Saldo"),
 ]
 
@@ -413,31 +414,6 @@ def pagina_operacoes_bancarias():
         ),
     )
 
-def pagina_extrato(self):
-        """Busca uma conta e apresenta seu extrato."""
-
-        numero_conta = request.args.get(
-            "numero_conta", ""
-        ).strip()
-
-        conta = None
-        mensagem = None
-
-        if numero_conta:
-            conta = self.banco.procurar_conta(numero_conta)
-
-            if conta is None:
-                mensagem = "Conta não encontrada."
-
-        return pagina_extrato(
-            numero_conta=numero_conta,
-            conta=conta,
-            mensagem=mensagem,
-        )
-
-
-
-
 def pagina_extrato(numero_conta="", conta=None, mensagem=None):
     """Constrói a página de consulta ao extrato bancário."""
 
@@ -508,6 +484,117 @@ def pagina_extrato(numero_conta="", conta=None, mensagem=None):
         bloco_extrato,
     )
 
+
+
+def pagina_servicos(numero_conta="", meses="", projecao=None, mensagem=None):
+    """Atualização de cadastro, encerramento, Pix, tarifa, rendimentos e resgate."""
+
+    if projecao is not None:
+        bloco_projecao = [
+            h.h3("Resultado da Projeção"),
+            _lista_detalhes([
+                ("Conta:", projecao["numero_conta"]),
+                ("Saldo atual:", moeda(projecao["saldo_atual"])),
+                ("Taxa de rendimento mensal:", f"{projecao['taxa'] * 100:.2f}%"),
+                ("Prazo:", f"{projecao['meses']} mês(es)"),
+                ("Saldo projetado:", moeda(projecao["saldo_projetado"])),
+                ("Rendimento estimado:", moeda(projecao["rendimento"])),
+            ]),
+        ]
+    elif mensagem:
+        bloco_projecao = h.p(h.strong(mensagem))
+    else:
+        bloco_projecao = None
+
+    tipos_chave = [
+        ("cpf", "CPF"),
+        ("email", "E-mail"),
+        ("telefone", "Telefone"),
+        ("aleatoria", "Chave aleatória"),
+    ]
+
+    return _pagina(
+        "Serviços", None,
+        h.h1("Serviços Bancários"),
+        _mensagens_flash(),
+
+        h.h2("Atualizar Cadastro"),
+        h.p("Deixe em branco os campos que não deseja alterar."),
+        h.form(
+            _campo("Cliente (CPF ou Nome):",
+                   h.input(type="text", name="termo_busca", required=True)),
+            _campo("Novo Nome:", h.input(type="text", name="nome")),
+            _campo("Novo Telefone:", h.input(type="text", name="telefone")),
+            _campo("Novo Email:", h.input(type="email", name="email")),
+            h.button("Atualizar Cadastro", type="submit"),
+            action=url_for("atualizar_cadastro"), method="POST",
+        ),
+
+        h.hr(),
+        h.h2("Encerrar Conta"),
+        h.p("Só é possível encerrar contas com saldo zero."),
+        h.form(
+            _campo("Número da Conta:", h.input(type="text", name="numero_conta", required=True)),
+            h.button("Encerrar Conta", type="submit"),
+            action=url_for("encerrar_conta"), method="POST",
+            onsubmit="return confirm('Deseja realmente encerrar esta conta?')",
+        ),
+
+        h.hr(),
+        h.h2("Cadastrar Chave Pix"),
+        h.p("Apenas contas correntes. Para chave aleatória, deixe a chave em branco."),
+        h.form(
+            _campo("Número da Conta:", h.input(type="text", name="numero_conta", required=True)),
+            _campo("Tipo de Chave:",
+                   h.select([h.option(texto, value=valor) for valor, texto in tipos_chave],
+                            name="tipo_chave", required=True)),
+            _campo("Chave:", h.input(type="text", name="chave",
+                                     placeholder="CPF, e-mail ou telefone")),
+            h.button("Cadastrar Chave", type="submit"),
+            action=url_for("cadastrar_chave_pix"), method="POST",
+        ),
+
+        h.hr(),
+        h.h2("Cobrar Tarifa Mensal"),
+        h.p("Desconta a tarifa mensal de todas as contas correntes."),
+        h.form(
+            h.button("Cobrar Tarifa Mensal", type="submit"),
+            action=url_for("cobrar_tarifa_mensal"), method="POST",
+            onsubmit="return confirm('Cobrar a tarifa mensal de todas as contas correntes?')",
+        ),
+
+        h.hr(),
+        h.h2("Aplicar Rendimentos"),
+        h.p("Credita o rendimento mensal em todas as contas poupança."),
+        h.form(
+            h.button("Aplicar Rendimentos", type="submit"),
+            action=url_for("aplicar_rendimentos"), method="POST",
+            onsubmit="return confirm('Aplicar o rendimento em todas as contas poupança?')",
+        ),
+
+        h.hr(),
+        h.h2("Projeção de Rendimentos"),
+        h.form(
+            _campo("Número da Conta (poupança):",
+                   h.input(type="text", name="numero_conta", value=numero_conta, required=True)),
+            _campo("Meses:",
+                   h.input(type="number", name="meses", value=meses,
+                           min="0", max="1200", required=True)),
+            h.button("Projetar", type="submit"),
+            action=url_for("pagina_servicos"), method="GET",
+        ),
+        bloco_projecao,
+
+        h.hr(),
+        h.h2("Resgate Total da Poupança"),
+        h.form(
+            _campo("Número da Conta (poupança):",
+                   h.input(type="text", name="numero_conta", required=True)),
+            h.button("Resgatar Tudo", type="submit"),
+            action=url_for("resgatar_poupanca"), method="POST",
+            onsubmit="return confirm('Resgatar todo o saldo desta poupança?')",
+        ),
+    )
 
 
 def pagina_extremos(possui_contas, extremos):
@@ -581,6 +668,19 @@ class BancoMisterApp:
 
         return redirect(url_for("pagina_cadastro"))
 
+    def _servico(self, acao):
+        """Fluxo comum dos serviços: executa, avisa o resultado e volta à página."""
+        try:
+            mensagem = acao(self._banco(), request.form)
+
+        except ValueError as erro:
+            flash(str(erro))
+
+        else:
+            flash(mensagem)
+
+        return redirect(url_for("pagina_servicos"))
+
     def _registrar_rotas(self):
         rotas = [
             ("/", "inicio", self.inicio, ["GET"]),
@@ -591,6 +691,13 @@ class BancoMisterApp:
             ("/busca", "pagina_busca", self.pagina_busca, ["GET"]),
             ("/operacoes", "pagina_operacoes", self.pagina_operacoes, ["GET", "POST"]),
             ("/extrato", "pagina_extrato", self.pagina_extrato, ["GET"]),
+            ("/servicos", "pagina_servicos", self.pagina_servicos, ["GET"]),
+            ("/servicos/atualizar-cadastro", "atualizar_cadastro", self.atualizar_cadastro, ["POST"]),
+            ("/servicos/encerrar-conta", "encerrar_conta", self.encerrar_conta, ["POST"]),
+            ("/servicos/chave-pix", "cadastrar_chave_pix", self.cadastrar_chave_pix, ["POST"]),
+            ("/servicos/tarifa-mensal", "cobrar_tarifa_mensal", self.cobrar_tarifa_mensal, ["POST"]),
+            ("/servicos/rendimentos", "aplicar_rendimentos", self.aplicar_rendimentos, ["POST"]),
+            ("/servicos/resgate-poupanca", "resgatar_poupanca", self.resgatar_poupanca, ["POST"]),
             ("/min_max_saldo", "pagina_extremos_saldos", self.pagina_extremos_saldos, ["GET"]),
             ("/sair", "sair", self.sair, ["POST"]),
         ]
@@ -724,6 +831,46 @@ class BancoMisterApp:
             conta=conta,
             mensagem=mensagem,
         )
+
+    def pagina_servicos(self):
+        numero_conta = request.args.get("numero_conta", "").strip()
+        meses = request.args.get("meses", "").strip()
+        projecao, mensagem = None, None
+
+        if "numero_conta" in request.args:
+            try:
+                projecao = self._banco().projetar_rendimento(numero_conta, meses)
+            except ValueError as erro:
+                mensagem = str(erro)
+
+        return pagina_servicos(numero_conta, meses, projecao, mensagem)
+
+    def atualizar_cadastro(self):
+        return self._servico(
+            lambda b, f: b.atualizar_cliente(
+                f.get("termo_busca", ""), f.get("nome", ""),
+                f.get("telefone", ""), f.get("email", ""),
+            )
+        )
+
+    def encerrar_conta(self):
+        return self._servico(lambda b, f: b.encerrar_conta(f.get("numero_conta", "")))
+
+    def cadastrar_chave_pix(self):
+        return self._servico(
+            lambda b, f: b.cadastrar_chave_pix(
+                f.get("numero_conta", ""), f.get("tipo_chave", ""), f.get("chave", "")
+            )
+        )
+
+    def cobrar_tarifa_mensal(self):
+        return self._servico(lambda b, f: b.cobrar_tarifa_mensal())
+
+    def aplicar_rendimentos(self):
+        return self._servico(lambda b, f: b.aplicar_rendimentos())
+
+    def resgatar_poupanca(self):
+        return self._servico(lambda b, f: b.resgatar_poupanca(f.get("numero_conta", "")))
 
     def pagina_extremos_saldos(self):
         banco = self._banco()
