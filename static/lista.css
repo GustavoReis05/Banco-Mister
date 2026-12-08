@@ -1,42 +1,137 @@
-table {
+
+/* =========================================
+   LISTAGEM GERAL - BANCO MISTER
+   ========================================= */
+
+.agencia-card {
+    background: #ffffff;
+    border: 1px solid #dce4ed;
+    border-left: 5px solid #1d4ed8;
+    border-radius: 12px;
+    padding: 25px;
+    margin: 25px auto;
+    max-width: 1150px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.agencia-card > h2 {
+    color: #163b75;
+    font-size: 24px;
+    margin: 0 0 10px;
+}
+
+.agencia-card > h3 {
+    color: #334155;
+    font-size: 19px;
+    margin: 25px 0 15px;
+}
+
+.agencia-card > p {
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+/* CLIENTES DENTRO DA AGÊNCIA */
+
+.agencia-card .cliente-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #0d9488;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 18px 0;
+}
+
+.cliente-card > h3 {
+    color: #0f766e;
+    font-size: 20px;
+    margin: 0 0 15px;
+}
+
+.cliente-card > p {
+    color: #475569;
+    font-size: 14px;
+    margin: 6px 0;
+}
+
+.cliente-card > h4 {
+    color: #1e293b;
+    font-size: 16px;
+    margin: 22px 0 12px;
+}
+
+/* TABELAS DAS CONTAS */
+
+.cliente-card table {
     width: 100%;
     border-collapse: collapse;
-    background: var(--surface);
-    border-radius: var(--radius);
+    border: none;
+    background: #ffffff;
+    border-radius: 8px;
     overflow: hidden;
-    box-shadow: var(--shadow);
-    margin-bottom: 2rem;
+    margin-top: 10px;
+}
+
+.cliente-card th {
+    background: #e2e8f0;
+    color: #334155;
+    font-weight: 600;
+    text-align: left;
+    padding: 12px 15px;
     border: none;
 }
 
-thead {
-    background-color: var(--primary);
-    color: #ffffff;
-}
-
-th, td {
-    padding: 0.85rem 1rem;
-    text-align: left;
+.cliente-card td {
+    padding: 12px 15px;
+    color: #334155;
+    border: none;
     border-bottom: 1px solid #e2e8f0;
 }
 
-th {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+.cliente-card tr:last-child td {
+    border-bottom: none;
 }
 
-tbody tr:nth-child(even) {
-    background-color: #f8fafc;
+.cliente-card tbody tr:hover {
+    background: #eff6ff;
 }
 
-tbody tr:hover {
-    background-color: #e0f2fe;
+/* VALORES MONETÁRIOS */
+
+.cliente-card th:last-child,
+.cliente-card td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
-p {
-    padding: 1rem;
-    background: var(--surface);
-    border-radius: var(--radius);
-    color: var(--muted);
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+    .agencia-card {
+        padding: 15px;
+        margin: 15px 8px;
+    }
+
+    .agencia-card > h2 {
+        font-size: 20px;
+    }
+
+    .agencia-card .cliente-card {
+        padding: 12px;
+    }
+
+    .cliente-card > h3 {
+        font-size: 17px;
+    }
+
+    .cliente-card table {
+        font-size: 12px;
+    }
+
+    .cliente-card th,
+    .cliente-card td {
+        padding: 9px 7px;
+        overflow-wrap: anywhere;
+    }
 }

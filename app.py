@@ -227,62 +227,74 @@ def pagina_cadastros():
 
 
 
-def pagina_listagem(clientes, agencias, contas):
-    if clientes:
-        bloco_clientes = _tabela(
-            ["CPF", "Nome", "Telefone", "Email"],
-            [
-                [
-                    c["cpf"],
-                    c["nome"],
-                    c["telefone"],
-                    c["email"]
-                ]
-                for c in clientes
-            ],
-        )
-    else:
-        bloco_clientes = h.p("Nenhum cliente cadastrado.")
+def pagina_listagem(agencias):
+    """Estruturação da pagina de listagem geral. 
+    Ela gera uma lista segmentada por agencia, informando os clientes de cada agencia e cada conta do cliente"""
 
-    if contas:
-        bloco_contas = _tabela(
-            ["Número", "Agência", "Tipo", "Saldo"],
-            [
-                [
-                    c["numero"],
-                    c["agencia"],
-                    c["tipo"],
-                    moeda(c["saldo"])
-                ]
-                for c in contas
-            ],
+    blocos_agencias = []
+
+    for agencia in agencias:
+        blocos_clientes = []
+
+        for cliente in agencia["clientes"]:
+            linhas_contas = []
+
+            for conta in cliente["contas"]:
+                linhas_contas.append([
+                    conta["numero"],
+                    conta["tipo"],
+                    moeda(conta["saldo"])
+                ])
+
+            if linhas_contas:
+                bloco_contas = _tabela(
+                    ["Número", "Tipo", "Saldo"],
+                    linhas_contas
+                )
+            else:
+                bloco_contas = h.p("Nenhuma conta cadastrada.")
+
+            blocos_clientes.append(
+                h.div(
+                    h.h3(cliente["nome"]),
+                    h.p(f"CPF: {cliente['cpf']}"),
+                    h.p(f"Telefone: {cliente['telefone']}"),
+                    h.p(f"E-mail: {cliente['email']}"),
+                    h.h4("Contas do cliente"),
+                    bloco_contas,
+                    classe="cliente-card"
+                )
+            )
+
+        if not blocos_clientes:
+            blocos_clientes = [
+                h.p("Nenhum cliente cadastrado nesta agência.")
+            ]
+
+        blocos_agencias.append(
+            h.div(
+                h.h2(
+                    f"Agência {agencia['numero']} - {agencia['nome']}"
+                ),
+                h.p(f"Endereço: {agencia['endereco']}"),
+                h.h3("Clientes da agência"),
+                blocos_clientes,
+                classe="agencia-card"
+            )
         )
-    else:
-        bloco_contas = h.p("Nenhuma conta cadastrada.")
+
+    if not blocos_agencias:
+        blocos_agencias = [
+            h.p("Nenhuma agência cadastrada.")
+        ]
 
     return _pagina(
-        "Listagem", "lista.css",
+        "Listagem Geral",
+        "lista.css",
         h.h1("Listagem Geral"),
-
-        h.h2(f"Agências ({len(agencias)})"),
-        _tabela(
-            ["Número", "Nome", "Endereço"],
-            [
-                [
-                    a["numero"],
-                    a["nome"],
-                    a["endereco"]
-                ]
-                for a in agencias
-            ],
-        ),
-
-        h.h2(f"Clientes ({len(clientes)})"),
-        bloco_clientes,
-
-        h.h2(f"Contas ({len(contas)})"),
-        bloco_contas,
+        blocos_agencias
     )
+
 
 
 
@@ -905,13 +917,16 @@ class BancoMisterApp:
         )
 
 
+    
     def pagina_lista(self):
         banco = self._banco()
-        return pagina_listagem(
-            clientes=[c.to_dict() for c in banco.clientes],
-            agencias=[agencia.to_dict() for agencia in banco.agencias],
-            contas=[c.to_dict() for c in banco.contas],
-    )
+
+        agencias = [
+            agencia.to_dict()
+            for agencia in banco.agencias
+        ]
+
+        return pagina_listagem(agencias)
 
     
     def pagina_busca(self):
