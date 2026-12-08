@@ -67,6 +67,8 @@ LINKS_MENU = [
     ("pagina_extrato", "Extrato"),
     ("pagina_servicos", "Serviços"),
     ("pagina_extremos_saldos", "Extremos de Saldo"),
+    ("pagina_grafico_pizza", "Gráfico de Patrimônio"),
+    ("pagina_grafico_barras", "Gráfico de Movimentações"),
 ]
 
 
@@ -598,14 +600,14 @@ def pagina_extrato(numero_conta="", conta=None, titular=None, mensagem=None):
             linhas = []
 
             for transacao in reversed(transacoes):
-                data = transacao.get("data", "")
-                tipo = transacao.get("tipo", "").replace("_", " ").title()
-                valor = transacao.get("valor", 0)
+                data = transacao.data
+                tipo = transacao.tipo.replace("_", " ").title()
+                valor = transacao.valor
 
                 linhas.append([
                     data,
                     tipo,
-                    moeda(valor),
+                    moeda(valor)
                 ])
 
             bloco_extrato = _tabela(
@@ -646,7 +648,7 @@ def pagina_extrato(numero_conta="", conta=None, titular=None, mensagem=None):
                     type="text",
                     name="numero_conta",
                     value=numero_conta,
-                    placeholder="Ex: 10020-3",
+                    placeholder="N° Conta",
                     required=True,
                 ),
             ),
@@ -796,6 +798,67 @@ def pagina_encerramento():
     )
 
 
+def pagina_grafico_pizza(grafico=None, mensagem=None):
+    return _pagina(
+        "Gráfico de Patrimônio",
+        "graficos.css",
+        None,
+        h.h1("Distribuição do Patrimônio"),
+
+        h.form(
+            _campo(
+                "CPF do cliente:",
+                h.input(
+                    type="text",
+                    name="cpf",
+                    required=True
+                )
+            ),
+
+            h.button("Gerar Gráfico", type="submit"),
+
+            action=url_for("pagina_grafico_pizza"),
+            method="GET"
+        ),
+
+        h.hr(),
+
+        h.p(mensagem) if mensagem else None,
+
+        grafico
+    )
+
+
+def pagina_grafico_barras(grafico=None, mensagem=None):
+    return _pagina(
+        "Gráfico de Movimentações",
+        "graficos.css",
+        None,
+        h.h1("Movimentações Mensais"),
+
+        h.form(
+            _campo(
+                "CPF do cliente:",
+                h.input(
+                    type="text",
+                    name="cpf",
+                    required=True
+                )
+            ),
+
+            h.button("Gerar Gráfico", type="submit"),
+
+            action=url_for("pagina_grafico_barras"),
+            method="GET"
+        ),
+
+        h.hr(),
+
+        h.p(mensagem) if mensagem else None,
+
+        grafico
+    )
+
 # ===========================================================================
 # Aplicação
 # ===========================================================================
@@ -874,6 +937,8 @@ class BancoMisterApp:
             ("/servicos/rendimentos", "aplicar_rendimentos", self.aplicar_rendimentos, ["POST"]),
             ("/servicos/resgate-poupanca", "resgatar_poupanca", self.resgatar_poupanca, ["POST"]),
             ("/min_max_saldo", "pagina_extremos_saldos", self.pagina_extremos_saldos, ["GET"]),
+            ("/graficos/pizza", "pagina_grafico_pizza", self.pagina_grafico_pizza, ["GET"]),
+            ("/graficos/barras", "pagina_grafico_barras", self.pagina_grafico_barras, ["GET"]),
             ("/sair", "sair", self.sair, ["POST"]),
         ]
         for caminho, endpoint, view, metodos in rotas:
@@ -975,6 +1040,63 @@ class BancoMisterApp:
 
         return pagina_consulta(tipo, termo, resultado, mensagem)
 
+
+
+    def pagina_grafico_pizza(self):
+        cpf = request.args.get("cpf", "").strip()
+
+        grafico = None
+        mensagem = None
+
+        if cpf:
+            try:
+                cliente = self.banco.procurar_cliente(cpf)
+
+                if cliente is None:
+                    raise ValueError("Cliente não encontrado.")
+
+                fig = cliente.grafico_pizza()
+
+                grafico = Markup(
+                    fig.to_html(
+                        full_html=False,
+                        include_plotlyjs=True
+                    )
+                )
+
+            except ValueError as erro:
+                mensagem = str(erro)
+
+        return pagina_grafico_pizza(grafico, mensagem)
+
+
+    def pagina_grafico_barras(self):
+        cpf = request.args.get("cpf", "").strip()
+
+        grafico = None
+        mensagem = None
+
+        if cpf:
+            try:
+                cliente = self.banco.procurar_cliente(cpf)
+
+                if cliente is None:
+                    raise ValueError("Cliente não encontrado.")
+
+                fig = cliente.grafico_barras()
+
+                grafico = Markup(
+                    fig.to_html(
+                        full_html=False,
+                        include_plotlyjs=True
+                    )
+                )
+
+            except ValueError as erro:
+                mensagem = str(erro)
+
+        return pagina_grafico_barras(grafico, mensagem)
+    
 
     def pagina_operacoes(self):
         if request.method == "POST":

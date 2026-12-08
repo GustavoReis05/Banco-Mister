@@ -1,0 +1,146 @@
+
+/* ========================================
+   BANCO MISTER - PÁGINAS DE GRÁFICOS
+   ======================================== */
+
+body {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 24px;
+    line-height: 1.6;
+}
+
+/* TÍTULO */
+
+h1 {
+    max-width: 1100px;
+    margin: 35px auto 25px;
+    color: #17365d;
+    font-size: 30px;
+    font-weight: 700;
+    border-left: 5px solid #2563eb;
+    padding-left: 18px;
+}
+
+/* FORMULÁRIO DE CONSULTA */
+
+form {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    padding: 28px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    box-sizing: border-box;
+}
+
+form label {
+    display: block;
+    color: #334155;
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+form input[type="text"] {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 15px;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+form input[type="text"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    background: #ffffff;
+}
+
+/* BOTÃO */
+
+form button {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 13px 26px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+form button:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+}
+
+form button:active {
+    transform: translateY(0);
+}
+
+/* SEPARADOR */
+
+hr {
+    max-width: 1100px;
+    margin: 30px auto;
+    border: none;
+    border-top: 1px solid #dce4ef;
+}
+
+/* GRÁFICOS PLOTLY */
+
+.plotly-graph-div {
+    width: 100% !important;
+    min-height: 450px;
+    border-radius: 14px;
+}
+
+/* CONTÊINER GERADO PELO PLOTLY */
+
+.plotly-graph-div.js-plotly-plot {
+    background: #ffffff;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+/* MENSAGENS */
+
+body > p {
+    max-width: 1100px;
+    margin: 20px auto;
+    color: #b45309;
+    font-weight: 500;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+    body {
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 23px;
+        margin-top: 24px;
+    }
+
+    form {
+        padding: 18px;
+    }
+
+    form button {
+        width: 100%;
+    }
+
+    .plotly-graph-div {
+        min-height: 320px;
+    }
+}

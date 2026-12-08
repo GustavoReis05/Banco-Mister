@@ -451,4 +451,5 @@ class Banco:
             "menor_saldo": min(saldos, default=0.0),
             "maior_saldo": max(saldos, default=0.0),
         }
- 
+
+    

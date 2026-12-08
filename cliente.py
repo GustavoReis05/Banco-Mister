@@ -1,3 +1,7 @@
+import plotly.express as px
+import pandas as pd
+
+
 class Cliente:
     """ Classe que represnta os clientes do banco.
         Armazena os dados pessoais, permite excluir e atualizar e permite gerenciar as contas possuidas pelo cliente
@@ -72,7 +76,113 @@ class Cliente:
     def getContas(self):
         return self._contas.copy()
 
-    
+
+
+    def dados_graficos_pizza(self):
+        """Coleta os dados para os graficos de pizza"""
+        dados = []
+
+        for conta in self.getContas():
+            dados.append({
+                "conta": f"{conta.numero} - {conta.tipo}",
+                "saldo": conta.getSaldo()
+            })
+
+        return dados
+
+    def grafico_pizza(self):
+        """Gera o grafico utilizando os dados coletados anteriormente"""
+        dados = self.dados_graficos_pizza()
+
+        dados = [
+            conta for conta in dados
+            if conta["saldo"] > 0
+        ]
+
+        if not dados:
+            raise ValueError(
+                "O cliente não possui saldo positivo para gerar o gráfico."
+            )
+
+        fig = px.pie(
+            dados,
+            names="conta",
+            values="saldo",
+            title=f"Distribuição do Patrimônio - {self.nome}",
+            hole=0.3
+        )
+
+        return fig
+
+    def dados_grafico_barras(self):
+        movimentacoes = {}
+
+        for conta in self.getContas():
+            for transacao in conta.emitirExtrato():
+                mes = transacao.data[:7]
+                tipo = transacao.tipo.lower()
+
+                if mes not in movimentacoes:
+                    movimentacoes[mes] = {
+                        "mes": mes,
+                        "entradas": 0.0,
+                        "saidas": 0.0
+                    }
+
+                if tipo in (
+                    "deposito",
+                    "transferencia_recebida"
+                ):
+                    movimentacoes[mes]["entradas"] += transacao.valor
+
+                elif tipo in (
+                    "saque",
+                    "transferencia_enviada",
+                    "tarifa_mensal",
+                    "resgate total"
+                ):
+                    movimentacoes[mes]["saidas"] += transacao.valor
+
+        return [
+            movimentacoes[mes]
+            for mes in sorted(movimentacoes)
+        ]
+
+
+    def grafico_barras(self):
+        dados = self.dados_grafico_barras()
+
+        if not dados:
+            raise ValueError(
+                "O cliente não possui movimentações para gerar o gráfico."
+            )
+
+        df = pd.DataFrame(dados)
+
+        df = df.melt(
+            id_vars="mes",
+            value_vars=["entradas", "saidas"],
+            var_name="tipo",
+            value_name="valor"
+        )
+
+        fig = px.bar(
+            df,
+            x="mes",
+            y="valor",
+            color="tipo",
+            barmode="group",
+            title=f"Movimentações Mensais - {self.nome}",
+            labels={
+                "mes": "Mês",
+                "valor": "Valor (R$)",
+                "tipo": "Movimentação"
+            }
+        )
+
+        return fig
+
+
 
     @classmethod
     def criar(cls, nome, cpf, telefone, email):
