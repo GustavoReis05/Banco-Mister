@@ -67,8 +67,7 @@ LINKS_MENU = [
     ("pagina_extrato", "Extrato"),
     ("pagina_servicos", "Serviços"),
     ("pagina_extremos_saldos", "Extremos de Saldo"),
-    ("pagina_grafico_pizza", "Gráfico de Patrimônio"),
-    ("pagina_grafico_barras", "Gráfico de Movimentações"),
+    ("pagina_relatorios", "Relatórios Financeiros"),
 ]
 
 
@@ -732,24 +731,6 @@ def pagina_servicos(numero_conta="", meses="", projecao=None, mensagem=None):
         ),
 
         h.hr(),
-        h.h2("Cobrar Tarifa Mensal"),
-        h.p("Desconta a tarifa mensal de todas as contas correntes."),
-        h.form(
-            h.button("Cobrar Tarifa Mensal", type="submit"),
-            action=url_for("cobrar_tarifa_mensal"), method="POST",
-            onsubmit="return confirm('Cobrar a tarifa mensal de todas as contas correntes?')",
-        ),
-
-        h.hr(),
-        h.h2("Aplicar Rendimentos"),
-        h.p("Credita o rendimento mensal em todas as contas poupança."),
-        h.form(
-            h.button("Aplicar Rendimentos", type="submit"),
-            action=url_for("aplicar_rendimentos"), method="POST",
-            onsubmit="return confirm('Aplicar o rendimento em todas as contas poupança?')",
-        ),
-
-        h.hr(),
         h.h2("Projeção de Rendimentos"),
         h.form(
             _campo("Número da Conta (poupança):",
@@ -798,12 +779,13 @@ def pagina_encerramento():
     )
 
 
-def pagina_grafico_pizza(grafico=None, mensagem=None):
+
+def pagina_relatorios(graficos=None, mensagem=None):
     return _pagina(
-        "Gráfico de Patrimônio",
+        "Relatórios Financeiros",
         "graficos.css",
-        None,
-        h.h1("Distribuição do Patrimônio"),
+
+        h.h1("Relatórios Financeiros"),
 
         h.form(
             _campo(
@@ -815,9 +797,9 @@ def pagina_grafico_pizza(grafico=None, mensagem=None):
                 )
             ),
 
-            h.button("Gerar Gráfico", type="submit"),
+            h.button("Gerar Relatórios", type="submit"),
 
-            action=url_for("pagina_grafico_pizza"),
+            action=url_for("pagina_relatorios"),
             method="GET"
         ),
 
@@ -825,39 +807,9 @@ def pagina_grafico_pizza(grafico=None, mensagem=None):
 
         h.p(mensagem) if mensagem else None,
 
-        grafico
+        graficos
     )
 
-
-def pagina_grafico_barras(grafico=None, mensagem=None):
-    return _pagina(
-        "Gráfico de Movimentações",
-        "graficos.css",
-        None,
-        h.h1("Movimentações Mensais"),
-
-        h.form(
-            _campo(
-                "CPF do cliente:",
-                h.input(
-                    type="text",
-                    name="cpf",
-                    required=True
-                )
-            ),
-
-            h.button("Gerar Gráfico", type="submit"),
-
-            action=url_for("pagina_grafico_barras"),
-            method="GET"
-        ),
-
-        h.hr(),
-
-        h.p(mensagem) if mensagem else None,
-
-        grafico
-    )
 
 # ===========================================================================
 # Aplicação
@@ -933,12 +885,9 @@ class BancoMisterApp:
             ("/servicos/atualizar-cadastro", "atualizar_cadastro", self.atualizar_cadastro, ["POST"]),
             ("/servicos/encerrar-conta", "encerrar_conta", self.encerrar_conta, ["POST"]),
             ("/servicos/chave-pix", "cadastrar_chave_pix", self.cadastrar_chave_pix, ["POST"]),
-            ("/servicos/tarifa-mensal", "cobrar_tarifa_mensal", self.cobrar_tarifa_mensal, ["POST"]),
-            ("/servicos/rendimentos", "aplicar_rendimentos", self.aplicar_rendimentos, ["POST"]),
             ("/servicos/resgate-poupanca", "resgatar_poupanca", self.resgatar_poupanca, ["POST"]),
             ("/min_max_saldo", "pagina_extremos_saldos", self.pagina_extremos_saldos, ["GET"]),
-            ("/graficos/pizza", "pagina_grafico_pizza", self.pagina_grafico_pizza, ["GET"]),
-            ("/graficos/barras", "pagina_grafico_barras", self.pagina_grafico_barras, ["GET"]),
+            ("/relatorios", "pagina_relatorios", self.pagina_relatorios, ["GET"]),
             ("/sair", "sair", self.sair, ["POST"]),
         ]
         for caminho, endpoint, view, metodos in rotas:
@@ -1039,63 +988,6 @@ class BancoMisterApp:
                     mensagem = "Agência não encontrada."
 
         return pagina_consulta(tipo, termo, resultado, mensagem)
-
-
-
-    def pagina_grafico_pizza(self):
-        cpf = request.args.get("cpf", "").strip()
-
-        grafico = None
-        mensagem = None
-
-        if cpf:
-            try:
-                cliente = self.banco.procurar_cliente(cpf)
-
-                if cliente is None:
-                    raise ValueError("Cliente não encontrado.")
-
-                fig = cliente.grafico_pizza()
-
-                grafico = Markup(
-                    fig.to_html(
-                        full_html=False,
-                        include_plotlyjs=True
-                    )
-                )
-
-            except ValueError as erro:
-                mensagem = str(erro)
-
-        return pagina_grafico_pizza(grafico, mensagem)
-
-
-    def pagina_grafico_barras(self):
-        cpf = request.args.get("cpf", "").strip()
-
-        grafico = None
-        mensagem = None
-
-        if cpf:
-            try:
-                cliente = self.banco.procurar_cliente(cpf)
-
-                if cliente is None:
-                    raise ValueError("Cliente não encontrado.")
-
-                fig = cliente.grafico_barras()
-
-                grafico = Markup(
-                    fig.to_html(
-                        full_html=False,
-                        include_plotlyjs=True
-                    )
-                )
-
-            except ValueError as erro:
-                mensagem = str(erro)
-
-        return pagina_grafico_barras(grafico, mensagem)
     
 
     def pagina_operacoes(self):
@@ -1175,18 +1067,71 @@ class BancoMisterApp:
             )
         )
 
-    def cobrar_tarifa_mensal(self):
-        return self._servico(lambda b, f: b.cobrar_tarifa_mensal())
-
-    def aplicar_rendimentos(self):
-        return self._servico(lambda b, f: b.aplicar_rendimentos())
-
     def resgatar_poupanca(self):
         return self._servico(lambda b, f: b.resgatar_poupanca(f.get("numero_conta", "")))
 
     def pagina_extremos_saldos(self):
         banco = self._banco()
         return pagina_extremos(bool(banco.contas), banco.extremos_saldos())
+
+
+    
+    def pagina_relatorios(self):
+        cpf = request.args.get("cpf", "").strip()
+
+        graficos = None
+        mensagem = None
+
+        if cpf:
+            cliente = self.banco.procurar_cliente(cpf)
+
+            if cliente is None:
+                mensagem = "Cliente não encontrado."
+
+            else:
+                resultados = []
+
+                tipos_graficos = [
+                    ("Distribuição do Patrimônio", cliente.grafico_pizza),
+                    ("Movimentações Mensais", cliente.grafico_barras),
+                    ("Evolução do Saldo", cliente.grafico_linhas)
+                ]
+
+                for titulo, funcao in tipos_graficos:
+                    try:
+                        fig = funcao()
+
+                        grafico_html = Markup(
+                            fig.to_html(
+                                full_html=False,
+                                include_plotlyjs=True
+                            )
+                        )
+
+                        resultados.append(
+                            h.div(
+                                h.h2(titulo),
+                                grafico_html,
+                                classe="relatorio-card"
+                            )
+                        )
+
+                    except ValueError as erro:
+                        resultados.append(
+                            h.div(
+                                h.h2(titulo),
+                                h.p(str(erro)),
+                                classe="relatorio-card"
+                            )
+                        )
+
+                graficos = h.div(
+                    *resultados,
+                    classe="relatorios-container"
+                )
+
+        return pagina_relatorios(graficos, mensagem)
+
 
     def sair(self):
         if not self._salvou:

@@ -284,6 +284,9 @@ class Banco:
         """Encerra uma conta com saldo zero, removendo-a do cliente e do banco."""
         conta = self.procurar_conta(numero_conta)
 
+        if conta is None:
+            raise ValueError("Conta não encontrada.")
+
         if round(conta.getSaldo(), 2) != 0:
             raise ValueError(
                 "Só é possível encerrar contas com saldo zero. "

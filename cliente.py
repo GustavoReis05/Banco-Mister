@@ -129,19 +129,25 @@ class Cliente:
                         "saidas": 0.0
                     }
 
+                
                 if tipo in (
                     "deposito",
+                    "pix_recebido",
+                    "rendimento",
                     "transferencia_recebida"
                 ):
                     movimentacoes[mes]["entradas"] += transacao.valor
 
                 elif tipo in (
                     "saque",
+                    "pix_enviado",
+                    "pagamento",
                     "transferencia_enviada",
                     "tarifa_mensal",
                     "resgate total"
                 ):
                     movimentacoes[mes]["saidas"] += transacao.valor
+
 
         return [
             movimentacoes[mes]
@@ -181,6 +187,87 @@ class Cliente:
         )
 
         return fig
+
+    
+    def dados_grafico_linhas(self):
+        movimentacoes = []
+        saldo_atual = 0.0
+
+        entradas = (
+            "DEPOSITO",
+            "PIX_RECEBIDO",
+            "RENDIMENTO",
+            "TRANSFERENCIA_RECEBIDA"
+        )
+
+        saidas = (
+            "SAQUE",
+            "PIX_ENVIADO",
+            "PAGAMENTO",
+            "TARIFA_MENSAL",
+            "TRANSFERENCIA_ENVIADA",
+            "RESGATE TOTAL"
+        )
+
+        for conta in self.getContas():
+            saldo_atual += conta.getSaldo()
+
+            for transacao in conta.emitirExtrato():
+                tipo = transacao.tipo.upper()
+
+                if tipo in entradas:
+                    variacao = transacao.valor
+                elif tipo in saidas:
+                    variacao = -transacao.valor
+                else:
+                    continue
+
+                movimentacoes.append({
+                    "data": transacao.data,
+                    "tipo": tipo,
+                    "valor": transacao.valor,
+                    "variacao": variacao
+                })
+
+        movimentacoes.sort(key=lambda item: item["data"])
+
+        saldo_inicial = saldo_atual - sum(
+            item["variacao"] for item in movimentacoes
+        )
+
+        saldo = saldo_inicial
+
+        for item in movimentacoes:
+            saldo += item["variacao"]
+            item["saldo"] = round(saldo, 2)
+
+        return movimentacoes
+
+
+
+    def grafico_linhas(self):
+        dados = self.dados_grafico_linhas()
+
+        if not dados:
+            raise ValueError(
+                "O cliente não possui movimentações para gerar o gráfico."
+            )
+
+        fig = px.line(
+            dados,
+            x="data",
+            y="saldo",
+            markers=True,
+            title=f"Evolução do Saldo - {self.nome}",
+            labels={
+                "data": "Data",
+                "saldo": "Saldo (R$)"
+            },
+            hover_data=["tipo", "valor"]
+        )
+
+        return fig
+
 
 
 
