@@ -1,7 +1,6 @@
 import math
 from datetime import datetime
 from abc import ABC, abstractmethod
-from transacao import Transacao
 
 
 def validar_valor_operacao(valor):
@@ -107,13 +106,16 @@ class Conta(ABC):
         else:
             raise ValueError("Tipo de conta inválido.")
 
-        conta._transacoes = [
-            Transacao.from_dict(transacao)
-            for transacao in dados.get("transacoes", [])
-        ]
+        conta._transacoes = dados.get("transacoes", []).copy()
         conta._ultimoProcessamento = dados.get(
             "ultimoProcessamento", conta._ultimoProcessamento
         )
+
+        # Aplica tarifa ou rendimento dos meses pendentes ao carregar
+        try:
+            conta.processarMensalidades()
+        except ValueError:
+            pass  # sem saldo para a tarifa: o mês continua pendente
 
         return conta
 
@@ -124,10 +126,7 @@ class Conta(ABC):
             "saldo": self._saldo,
             "agencia": self._agencia.numero,
             "tipo": self.__class__.__name__,
-            "transacoes": [
-                transacao.to_dict()
-                for transacao in self._transacoes
-            ],
+            "transacoes": self._transacoes.copy(),
             "ultimoProcessamento": self._ultimoProcessamento
         }
 
@@ -195,14 +194,16 @@ class Conta(ABC):
 
         return "Transferência realizada com sucesso!"
 
-
     def registrarTransacao(self, tipo, valor):
         """Registra uma operação no histórico da conta."""
 
-        transacao = Transacao(tipo, valor)
+        transacao = {
+            "tipo": tipo,
+            "valor": valor,
+            "data": datetime.now().isoformat()
+        }
 
         self._transacoes.append(transacao)
-
 
     def emitirExtrato(self):
         """Retorna o histórico de operações"""
