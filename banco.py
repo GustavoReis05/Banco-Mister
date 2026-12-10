@@ -348,52 +348,6 @@ class Banco:
 
         return f"Chave Pix cadastrada com sucesso: {chave}"
 
-    def cobrar_tarifa_mensal(self):
-        """Cobra a tarifa mensal de todas as contas correntes que tenham tarifa."""
-        cobradas, total, sem_saldo = 0, 0.0, []
-
-        for conta in self.contas:
-            if not isinstance(conta, ContaCorrente) or conta.tarifaMensal <= 0:
-                continue
-
-            try:
-                conta.cobrarTarifaMensal()
-            except ValueError:
-                sem_saldo.append(conta.numero)
-            else:
-                cobradas += 1
-                total += conta.tarifaMensal
-
-        if not cobradas and not sem_saldo:
-            raise ValueError("Nenhuma conta corrente com tarifa mensal para cobrar.")
-
-        mensagem = f"Tarifa mensal cobrada de {cobradas} conta(s): R$ {total:.2f} no total."
-
-        if sem_saldo:
-            mensagem += f" Sem saldo nem limite suficientes: {', '.join(sem_saldo)}."
-
-        return mensagem
-
-    def aplicar_rendimentos(self):
-        """Aplica o rendimento em todas as poupanças com saldo e taxa."""
-        aplicados, total = 0, 0.0
-
-        for conta in self.contas:
-            if (
-                isinstance(conta, ContaPoupanca)
-                and conta.taxaRendimento > 0
-                and conta.getSaldo() > 0
-            ):
-                total += conta.aplicarRendimento()
-                aplicados += 1
-
-        if not aplicados:
-            raise ValueError("Nenhuma poupança com saldo e taxa de rendimento para aplicar.")
-
-        return (
-            f"Rendimento aplicado em {aplicados} poupança(s): "
-            f"R$ {total:.2f} creditados no total."
-        )
 
     def projetar_rendimento(self, numero_conta, meses):
         """Projeta o saldo de uma poupança após N meses (não altera a conta)."""
@@ -448,11 +402,32 @@ class Banco:
         }
  
     def extremos_saldos(self):
-        """Menor e maior saldo (números, não contas), como no conta.py."""
-        saldos = self._saldos()
-        return {
-            "menor_saldo": min(saldos, default=0.0),
-            "maior_saldo": max(saldos, default=0.0),
-        }
+        """Retorna as contas com menor e maior saldo e seus titulares."""
 
-    
+        if not self.contas:
+            return None
+
+        menor = min(self.contas, key=lambda conta: conta.getSaldo())
+        maior = max(self.contas, key=lambda conta: conta.getSaldo())
+
+        def dados_conta(conta):
+            titular = next(
+                (
+                    cliente.nome
+                    for cliente in self.clientes
+                    if conta in cliente.getContas()
+                ),
+                "Não identificado"
+            )
+
+            return {
+                "numero_conta": conta.numero,
+                "titular": titular,
+                "saldo": conta.getSaldo()
+            }
+
+        return {
+            "menor": dados_conta(menor),
+            "maior": dados_conta(maior)
+        }
+        

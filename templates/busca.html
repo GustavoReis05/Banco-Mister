@@ -1,66 +1,190 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Banco Mister - Busca</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='busca.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='busca.css') }}">
 </head>
 <body>
+
     <nav>
         <a href="{{ url_for('inicio') }}">Início</a> |
         <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
         <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
         <a href="{{ url_for('pagina_busca') }}">Busca</a> |
         <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
-        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a>
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
     </nav>
+
     <hr>
+
+    {% macro moeda(valor) -%}
+        R$ {{ "{:,.2f}".format(valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+    {%- endmacro %}
 
     <h1>Consultar Registros</h1>
 
     <form action="{{ url_for('pagina_busca') }}" method="GET">
+
         <label>Buscar por:</label>
+
         <select name="tipo">
-            <option value="cliente" {% if tipo == 'cliente' %}selected{% endif %}>Cliente (CPF ou Nome)</option>
-            <option value="conta" {% if tipo == 'conta' %}selected{% endif %}>Conta (Número)</option>
-            <option value="agencia" {% if tipo == 'agencia' %}selected{% endif %}>Agência (Código)</option>
+            <option value="cliente"
+                    {% if tipo == "cliente" %}selected{% endif %}>
+                Cliente (Nome)
+            </option>
+
+            <option value="conta"
+                    {% if tipo == "conta" %}selected{% endif %}>
+                Conta (Número)
+            </option>
+
+            <option value="agencia"
+                    {% if tipo == "agencia" %}selected{% endif %}>
+                Agência (Código)
+            </option>
         </select>
 
-        <input type="text" name="termo" value="{{ termo }}" placeholder="Digite o termo de busca" required>
+        <input type="text"
+               name="termo"
+               value="{{ termo }}"
+               placeholder="Digite sua pesquisa"
+               required>
+
         <button type="submit">Pesquisar</button>
+
     </form>
 
-    <br>
+    <hr>
 
     {% if mensagem %}
-        <p><strong>{{ mensagem }}</strong></p>
+        <p>{{ mensagem }}</p>
     {% endif %}
 
     {% if resultado %}
-        <h3>Resultado Encontrado</h3>
-        {% if tipo == 'cliente' %}
+
+        {% if tipo == "cliente" %}
+
+            <h3 class="titulo-resultados">
+                Clientes encontrados: {{ resultado|length }}
+            </h3>
+
+            {% for cliente in resultado %}
+
+                <div class="cliente-card">
+
+                    <h4 class="cliente-nome">{{ cliente["nome"] }}</h4>
+
+                    <div class="cliente-dados">
+                        <p>CPF: {{ cliente["cpf"] }}</p>
+                        <p>Telefone: {{ cliente["telefone"] }}</p>
+                        <p>E-mail: {{ cliente["email"] }}</p>
+                    </div>
+
+                    {% if cliente["contas"] %}
+
+                        <ul class="lista-contas">
+
+                            {% for conta in cliente["contas"] %}
+                                <li>
+                                    Conta: {{ conta["numero"] }} |
+                                    Tipo: {{ conta["tipo"] }} |
+                                    Saldo: {{ moeda(conta["saldo"]) }}
+                                </li>
+                            {% endfor %}
+
+                        </ul>
+
+                    {% else %}
+
+                        <p>Nenhuma conta cadastrada.</p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% elif tipo == "conta" %}
+
+            <h3>Resultado encontrado</h3>
+
             <ul>
-                <li><strong>CPF:</strong> {{ resultado.cpf }}</li>
-                <li><strong>Nome:</strong> {{ resultado.nome }}</li>
-                <li><strong>Data de Nascimento:</strong> {{ resultado.data_nascimento }}</li>
-                <li><strong>Telefone:</strong> {{ resultado.numero_telefone }}</li>
+                <li><strong>Titular:</strong>
+                    {{ resultado.get("titular", "Não identificado") }}
+                </li>
+
+                <li><strong>Número da Conta:</strong>
+                    {{ resultado["numero"] }}
+                </li>
+
+                <li><strong>Agência:</strong>
+                    {{ resultado["agencia"] }}
+                </li>
+
+                <li><strong>Tipo:</strong>
+                    {{ resultado["tipo"] }}
+                </li>
+
+                <li><strong>Saldo:</strong>
+                    {{ moeda(resultado["saldo"]) }}
+                </li>
+
+                {% if resultado["tipo"] == "ContaCorrente" %}
+
+                    <li><strong>Tarifa mensal:</strong>
+                        {{ moeda(resultado.get("tarifaMensal", 0)) }}
+                    </li>
+
+                    <li><strong>Chaves Pix:</strong>
+                        {% if resultado.get("chavesPix") %}
+                            {{ resultado["chavesPix"]|join(", ") }}
+                        {% else %}
+                            Nenhuma chave cadastrada
+                        {% endif %}
+                    </li>
+
+                {% elif resultado["tipo"] == "ContaPoupanca" %}
+
+                    <li><strong>Taxa de rendimento mensal:</strong>
+                        {{ "%.2f"|format(resultado.get("taxaRendimento", 0) * 100) }}%
+                    </li>
+
+                {% endif %}
             </ul>
-        {% elif tipo == 'conta' %}
+
+        {% elif tipo == "agencia" %}
+
+            <h3>Resultado encontrado</h3>
+
             <ul>
-                <li><strong>Número da Conta:</strong> {{ resultado.numero_conta }}</li>
-                <li><strong>Agência:</strong> {{ resultado.agencia_cod }}</li>
-                <li><strong>CPF do Titular:</strong> {{ resultado.cpf }}</li>
-                <li><strong>Tipo:</strong> {{ resultado.tipo|capitalize }}</li>
-                <li><strong>Saldo:</strong> R$ {{ "%.2f"|format(resultado.saldo_conta) }}</li>
+                <li><strong>Número:</strong>
+                    {{ resultado["numero"] }}
+                </li>
+
+                <li><strong>Nome:</strong>
+                    {{ resultado["nome"] }}
+                </li>
+
+                <li><strong>Endereço:</strong>
+                    {{ resultado["endereco"] }}
+                </li>
             </ul>
-        {% elif tipo == 'agencia' %}
-            <ul>
-                <li><strong>Código:</strong> {{ resultado.codigo_agencia }}</li>
-                <li><strong>Nome:</strong> {{ resultado.nome_agencia }}</li>
-                <li><strong>Cidade/Estado:</strong> {{ resultado.cidade_estado }}</li>
-            </ul>
+
         {% endif %}
+
     {% endif %}
+
 </body>
 </html>

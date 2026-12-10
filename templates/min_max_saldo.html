@@ -1,31 +1,179 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Banco Mister - Extremos de Saldo</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='min_max_saldo.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='min_max_saldo.css') }}">
 </head>
+
 <body>
+
+    <!-- MENU DE NAVEGAÇÃO -->
+
     <nav>
         <a href="{{ url_for('inicio') }}">Início</a> |
         <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
         <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
         <a href="{{ url_for('pagina_busca') }}">Busca</a> |
         <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
-        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a>
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
     </nav>
+
     <hr>
 
-    <h1>Menor e Maior Saldo</h1>
+    <!-- FORMATAÇÃO MONETÁRIA -->
 
-    {% if possui_contas %}
-        <ul>
-            <li><strong>Maior Saldo:</strong> R$ {{ "%.2f"|format(maior_saldo) }}</li>
-            <li><strong>Menor Saldo:</strong> R$ {{ "%.2f"|format(menor_saldo) }}</li>
-        </ul>
-    {% else %}
-        <p>Não há contas cadastradas no momento para calcular os extremos de saldo.</p>
-    {% endif %}
+    {% macro moeda(valor) -%}
+        R$ {{ "{:,.2f}".format(valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+    {%- endmacro %}
+
+    <!-- CONTEÚDO PRINCIPAL -->
+
+    <main class="extremos-container">
+
+        <header class="extremos-cabecalho">
+            <h1>Menor e Maior Saldo</h1>
+        </header>
+
+        {% if extremos %}
+
+            <section class="extremos-grid">
+
+                <!-- MAIOR SALDO -->
+
+                <article class="saldo-card maior-saldo">
+
+                    <div class="card-topo">
+                        <span class="card-indicador">
+                            ↑
+                        </span>
+
+                        <h2>Maior Saldo</h2>
+                    </div>
+
+                    <div class="saldo-valor">
+                        {{ moeda(extremos["maior"]["saldo"]) }}
+                    </div>
+
+                    <div class="card-divisor"></div>
+
+                    <div class="saldo-informacoes">
+
+                        <div class="info-item">
+                            <span class="info-label">
+                                Titular da conta
+                            </span>
+
+                            <strong>
+                                {{ extremos["maior"]["titular"] }}
+                            </strong>
+                        </div>
+
+                        <div class="info-item">
+                            <span class="info-label">
+                                Número da conta
+                            </span>
+
+                            <strong>
+                                {{ extremos["maior"]["numero_conta"] }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                <!-- MENOR SALDO -->
+
+                <article class="saldo-card menor-saldo">
+
+                    <div class="card-topo">
+                        <span class="card-indicador">
+                            ↓
+                        </span>
+
+                        <h2>Menor Saldo</h2>
+                    </div>
+
+                    <div class="saldo-valor">
+                        {{ moeda(extremos["menor"]["saldo"]) }}
+                    </div>
+
+                    <div class="card-divisor"></div>
+
+                    <div class="saldo-informacoes">
+
+                        <div class="info-item">
+                            <span class="info-label">
+                                Titular da conta
+                            </span>
+
+                            <strong>
+                                {{ extremos["menor"]["titular"] }}
+                            </strong>
+                        </div>
+
+                        <div class="info-item">
+                            <span class="info-label">
+                                Número da conta
+                            </span>
+
+                            <strong>
+                                {{ extremos["menor"]["numero_conta"] }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </article>
+
+            </section>
+
+            <p class="extremos-observacao">
+                Os valores apresentados correspondem
+                aos saldos atuais das contas cadastradas.
+            </p>
+
+        {% else %}
+
+            <!-- NENHUMA CONTA CADASTRADA -->
+
+            <section class="sem-contas">
+
+                <div class="sem-contas-icone">
+                    !
+                </div>
+
+                <h2>Nenhuma conta encontrada</h2>
+
+                <p>
+                    Não há contas cadastradas no momento
+                    para calcular os extremos de saldo.
+                </p>
+
+                <a href="{{ url_for('pagina_cadastro') }}"
+                   class="botao-cadastro">
+                    Ir para Cadastros
+                </a>
+
+            </section>
+
+        {% endif %}
+
+    </main>
+
 </body>
 </html>

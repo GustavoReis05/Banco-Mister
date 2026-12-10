@@ -1,36 +1,204 @@
 
-/* PÁGINA UNIFICADA DE RELATÓRIOS */
+.relatorios-pagina {
+    max-width: 1150px;
+    margin: 40px auto;
+    padding: 0 24px 60px;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #14233e;
+}
+
+/* CABEÇALHO */
+
+.relatorios-cabecalho {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.relatorios-cabecalho h1 {
+    font-size: 32px;
+    color: #14233e;
+    margin: 0 0 12px;
+}
+
+.relatorios-cabecalho p {
+    color: #68788d;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* FORMULÁRIO */
+
+.consulta-card {
+    background: #ffffff;
+    padding: 30px;
+    border: 1px solid #e3eaf3;
+    border-radius: 14px;
+    box-shadow: 0 5px 20px rgba(20, 35, 62, 0.05);
+    margin-bottom: 30px;
+}
+
+.consulta-card h2 {
+    font-size: 20px;
+    margin: 0 0 22px;
+    color: #14233e;
+}
+
+.consulta-card form {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.campo-consulta {
+    flex: 1;
+    min-width: 220px;
+}
+
+.campo-consulta label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #34445c;
+}
+
+.campo-consulta input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    box-sizing: border-box;
+    background: #ffffff;
+    color: #14233e;
+}
+
+.campo-consulta input:focus {
+    outline: none;
+    border-color: #294d88;
+    box-shadow: 0 0 0 3px rgba(41, 77, 136, 0.10);
+}
+
+.consulta-card button {
+    background: #14233e;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.consulta-card button:hover {
+    background: #294d88;
+}
+
+/* MENSAGENS */
+
+.mensagem-relatorio {
+    background: #fff4e6;
+    border-left: 4px solid #e29b42;
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+}
+
+.mensagem-relatorio p {
+    margin: 0;
+    color: #8a531e;
+    font-size: 14px;
+}
+
+/* CONTAINER DOS GRÁFICOS */
 
 .relatorios-container {
-    max-width: 1100px;
-    margin: 30px auto;
     display: flex;
     flex-direction: column;
     gap: 28px;
 }
 
+/* CARTÕES DOS GRÁFICOS */
+
 .relatorio-card {
     background: #ffffff;
-    padding: 28px;
+    border: 1px solid #e3eaf3;
     border-radius: 14px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(20, 35, 62, 0.05);
+    min-width: 0;
 }
 
 .relatorio-card h2 {
-    margin: 0 0 20px;
     font-size: 21px;
-    color: #17365d;
-    border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 14px;
+    color: #14233e;
+    margin: 0 0 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #edf0f5;
 }
 
-.relatorio-card p {
-    color: #64748b;
-    font-size: 15px;
+/* ÁREA DO PLOTLY */
+
+.grafico-conteudo {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
 }
+
+.grafico-conteudo .plotly-graph-div {
+    max-width: 100%;
+}
+
+/* GRÁFICO INDISPONÍVEL */
+
+.grafico-indisponivel {
+    background: #f4f7fb;
+    border-radius: 8px;
+    padding: 25px;
+    text-align: center;
+}
+
+.grafico-indisponivel p {
+    color: #67778c;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* RESPONSIVIDADE */
 
 @media (max-width: 768px) {
+
+    .relatorios-pagina {
+        margin: 25px auto;
+        padding: 0 15px 40px;
+    }
+
+    .relatorios-cabecalho h1 {
+        font-size: 26px;
+    }
+
+    .consulta-card {
+        padding: 20px;
+    }
+
+    .consulta-card form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .campo-consulta {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .consulta-card button {
+        width: 100%;
+    }
+
     .relatorio-card {
         padding: 15px;
     }

@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Banco Mister - Relatórios Financeiros</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='graficos.css') }}">
+</head>
+
+<body>
+
+    <!-- MENU DE NAVEGAÇÃO -->
+
+    <nav>
+        <a href="{{ url_for('inicio') }}">Início</a> |
+        <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
+        <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
+        <a href="{{ url_for('pagina_busca') }}">Busca</a> |
+        <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
+    </nav>
+
+    <hr>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+
+    <main class="relatorios-pagina">
+
+        <header class="relatorios-cabecalho">
+
+            <h1>Relatórios Financeiros</h1>
+
+            <p>
+                Consulte os gráficos financeiros
+                das contas de um cliente do Banco Mister.
+            </p>
+
+        </header>
+
+        <!-- FORMULÁRIO DE CONSULTA -->
+
+        <section class="consulta-card">
+
+            <h2>Consultar Cliente</h2>
+
+            <form action="{{ url_for('pagina_relatorios') }}"
+                  method="GET">
+
+                <div class="campo-consulta">
+
+                    <label for="cpf">
+                        CPF do cliente:
+                    </label>
+
+                    <input
+                        type="text"
+                        id="cpf"
+                        name="cpf"
+                        value="{{ cpf or '' }}"
+                        placeholder="Digite o CPF do cliente"
+                        required
+                    >
+
+                </div>
+
+                <button type="submit">
+                    Gerar Relatórios
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- MENSAGEM DE ERRO -->
+
+        {% if mensagem %}
+
+            <div class="mensagem-relatorio">
+                <p>{{ mensagem }}</p>
+            </div>
+
+        {% endif %}
+
+        <!-- GRÁFICOS -->
+
+        {% if graficos %}
+
+            <section class="relatorios-container">
+
+                {% for grafico in graficos %}
+
+                    <article class="relatorio-card">
+
+                        <h2>{{ grafico["titulo"] }}</h2>
+
+                        {% if grafico["html"] %}
+
+                            <div class="grafico-conteudo">
+                                {{ grafico["html"] | safe }}
+                            </div>
+
+                        {% else %}
+
+                            <div class="grafico-indisponivel">
+                                <p>{{ grafico["erro"] }}</p>
+                            </div>
+
+                        {% endif %}
+
+                    </article>
+
+                {% endfor %}
+
+            </section>
+
+        {% endif %}
+
+    </main>
+
+</body>
+</html>

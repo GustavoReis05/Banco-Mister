@@ -1,0 +1,271 @@
+/* CONTEÚDO PRINCIPAL */
+
+.extremos-container {
+    max-width: 1100px;
+    margin: 45px auto;
+    padding: 0 24px 50px;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #101d35;
+}
+
+/* CABEÇALHO */
+
+.extremos-cabecalho {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.extremos-cabecalho h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #101d35;
+    margin: 0 0 12px;
+}
+
+.extremos-cabecalho p {
+    color: #65748a;
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* ORGANIZAÇÃO DOS CARTÕES */
+
+.extremos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    align-items: stretch;
+}
+
+/* CARTÕES */
+
+.saldo-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 30px;
+    box-sizing: border-box;
+    border: 1px solid #e5eaf1;
+    box-shadow: 0 6px 24px rgba(18, 35, 60, 0.06);
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+    min-width: 0;
+}
+
+.saldo-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(18, 35, 60, 0.10);
+}
+
+/* DIFERENCIAÇÃO DOS CARTÕES */
+
+.maior-saldo {
+    border-top: 5px solid #16a078;
+}
+
+.menor-saldo {
+    border-top: 5px solid #dc8945;
+}
+
+/* TÍTULO DOS CARTÕES */
+
+.card-topo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.card-topo h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #1d2a40;
+    margin: 0;
+}
+
+/* INDICADOR */
+
+.card-indicador {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    border-radius: 12px;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.maior-saldo .card-indicador {
+    background: #e4f7f0;
+    color: #168a68;
+}
+
+.menor-saldo .card-indicador {
+    background: #fff0e4;
+    color: #c27836;
+}
+
+/* VALORES MONETÁRIOS */
+
+.saldo-valor {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.5px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.maior-saldo .saldo-valor {
+    color: #128763;
+}
+
+.menor-saldo .saldo-valor {
+    color: #b97736;
+}
+
+/* DIVISOR INTERNO */
+
+.card-divisor {
+    height: 1px;
+    background: #e9edf3;
+    margin: 28px 0;
+}
+
+/* INFORMAÇÕES DO CLIENTE */
+
+.saldo-informacoes {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.info-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #78869b;
+}
+
+.info-item strong {
+    font-size: 16px;
+    font-weight: 600;
+    color: #192a44;
+    overflow-wrap: anywhere;
+}
+
+/* OBSERVAÇÃO */
+
+.extremos-observacao {
+    text-align: center;
+    font-size: 13px;
+    color: #8290a3;
+    margin-top: 28px;
+    line-height: 1.6;
+}
+
+/* ESTADO SEM CONTAS */
+
+.sem-contas {
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 16px;
+    padding: 55px 25px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(18, 35, 60, 0.04);
+}
+
+.sem-contas-icone {
+    width: 55px;
+    height: 55px;
+    margin: 0 auto 20px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #edf2fa;
+    color: #244b86;
+    border-radius: 50%;
+
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.sem-contas h2 {
+    color: #192a44;
+    font-size: 21px;
+    margin: 0 0 12px;
+}
+
+.sem-contas p {
+    color: #65748a;
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 0 auto 25px;
+    max-width: 450px;
+}
+
+/* BOTÃO */
+
+.botao-cadastro {
+    display: inline-block;
+    background: #14233e;
+    color: #ffffff !important;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.botao-cadastro:hover {
+    background: #28446e;
+    color: #ffffff;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+
+    .extremos-container {
+        margin: 28px auto;
+        padding: 0 16px 35px;
+    }
+
+    .extremos-cabecalho h1 {
+        font-size: 26px;
+    }
+
+    .extremos-cabecalho {
+        margin-bottom: 28px;
+    }
+
+    .extremos-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .saldo-card {
+        padding: 24px;
+    }
+
+    .saldo-valor {
+        font-size: 27px;
+    }
+
+    .sem-contas {
+        padding: 40px 20px;
+    }
+}

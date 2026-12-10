@@ -1,20 +1,32 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Banco Mister - Operações</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='operacoes.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='operacoes.css') }}">
 </head>
 <body>
+
     <nav>
         <a href="{{ url_for('inicio') }}">Início</a> |
         <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
         <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
         <a href="{{ url_for('pagina_busca') }}">Busca</a> |
         <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
-        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a>
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
     </nav>
+
     <hr>
 
     <h1>Operações Bancárias</h1>
@@ -22,31 +34,92 @@
     {% with mensagens = get_flashed_messages() %}
         {% if mensagens %}
             <ul>
-                {% for msg in mensagens %}
-                    <li><strong>{{ msg }}</strong></li>
+                {% for mensagem in mensagens %}
+                    <li><strong>{{ mensagem }}</strong></li>
                 {% endfor %}
             </ul>
         {% endif %}
     {% endwith %}
 
+    <!-- DEPÓSITO -->
+
+    <h2>Depósito</h2>
+
     <form action="{{ url_for('pagina_operacoes') }}" method="POST">
-        <label>Operação:</label><br>
-        <select name="operacao" required>
-            <option value="depositar">Depositar</option>
-            <option value="sacar">Sacar</option>
-            <option value="transferir">Transferir</option>
-        </select><br><br>
 
-        <label>Número da Conta (Origem):</label><br>
-        <input type="text" name="numero_conta" required><br><br>
+        <input type="hidden" name="operacao" value="depositar">
 
-        <label>Número da Conta de Destino (apenas para Transferência):</label><br>
-        <input type="text" name="numero_destino" placeholder="Opcional para saque/depósito"><br><br>
+        <label>CPF do titular:</label><br>
+        <input type="text" name="cpf" required>
+        <br><br>
+
+        <label>Número da Conta:</label><br>
+        <input type="text" name="numero_conta" required>
+        <br><br>
 
         <label>Valor (R$):</label><br>
-        <input type="text" name="valor" placeholder="Ex: 150.00" required><br><br>
+        <input type="text" name="valor" required>
+        <br><br>
 
-        <button type="submit">Executar Operação</button>
+        <button type="submit">Depositar</button>
+
     </form>
+
+    <hr>
+
+    <!-- SAQUE -->
+
+    <h2>Saque</h2>
+
+    <form action="{{ url_for('pagina_operacoes') }}" method="POST">
+
+        <input type="hidden" name="operacao" value="sacar">
+
+        <label>CPF do Titular:</label><br>
+        <input type="text" name="cpf" required>
+        <br><br>
+
+        <label>Número da Conta:</label><br>
+        <input type="text" name="numero_conta" required>
+        <br><br>
+
+        <label>Valor (R$):</label><br>
+        <input type="text" name="valor" required>
+        <br><br>
+
+        <button type="submit">Sacar</button>
+
+    </form>
+
+    <hr>
+
+    <!-- TRANSFERÊNCIA -->
+
+    <h2>Transferência</h2>
+
+    <form action="{{ url_for('pagina_operacoes') }}" method="POST">
+
+        <input type="hidden" name="operacao" value="transferir">
+
+        <label>CPF do Titular da conta de origem:</label><br>
+        <input type="text" name="cpf" required>
+        <br><br>
+
+        <label>Conta de Origem:</label><br>
+        <input type="text" name="numero_conta" required>
+        <br><br>
+
+        <label>Conta de Destino:</label><br>
+        <input type="text" name="numero_destino" required>
+        <br><br>
+
+        <label>Valor (R$):</label><br>
+        <input type="text" name="valor" required>
+        <br><br>
+
+        <button type="submit">Transferir</button>
+
+    </form>
+
 </body>
 </html>

@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Banco Mister - Serviços</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <nav>
+        <a href="{{ url_for('inicio') }}">Início</a> |
+        <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
+        <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
+        <a href="{{ url_for('pagina_busca') }}">Busca</a> |
+        <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
+    </nav>
+
+    <hr>
+
+    {% macro moeda(valor) -%}
+        R$ {{ "{:,.2f}".format(valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+    {%- endmacro %}
+
+    <h1>Serviços Bancários</h1>
+
+    {% with mensagens = get_flashed_messages() %}
+        {% if mensagens %}
+            <ul>
+                {% for mensagem in mensagens %}
+                    <li><strong>{{ mensagem }}</strong></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    <!-- ATUALIZAÇÃO DE CADASTRO -->
+
+    <h2>Atualizar Cadastro</h2>
+    <p>Deixe em branco os campos que não deseja alterar.</p>
+
+    <form action="{{ url_for('atualizar_cadastro') }}"
+          method="POST">
+
+        <label>Cliente (CPF):</label><br>
+        <input type="text" name="termo_busca" required>
+        <br><br>
+
+        <label>Novo Nome:</label><br>
+        <input type="text" name="nome">
+        <br><br>
+
+        <label>Novo Telefone:</label><br>
+        <input type="text" name="telefone">
+        <br><br>
+
+        <label>Novo Email:</label><br>
+        <input type="email" name="email">
+        <br><br>
+
+        <button type="submit">Atualizar Cadastro</button>
+    </form>
+
+    <hr>
+
+    <!-- ENCERRAMENTO DE CONTA -->
+
+    <h2>Encerrar Conta</h2>
+    <p>Só é possível encerrar contas com saldo zero.</p>
+
+    <form action="{{ url_for('encerrar_conta') }}"
+          method="POST"
+          onsubmit="return confirm('Deseja realmente encerrar esta conta?')">
+
+        <label>Número da Conta:</label><br>
+        <input type="text" name="numero_conta" required>
+        <br><br>
+
+        <button type="submit">Encerrar Conta</button>
+    </form>
+
+    <hr>
+
+    <!-- CHAVES PIX -->
+
+    <h2>Cadastrar Chave Pix</h2>
+    <p>Apenas contas correntes. Para chave aleatória, deixe a chave em branco.</p>
+
+    <form action="{{ url_for('cadastrar_chave_pix') }}"
+          method="POST">
+
+        <label>Número da Conta:</label><br>
+        <input type="text" name="numero_conta" required>
+        <br><br>
+
+        <label>Tipo de Chave:</label><br>
+        <select name="tipo_chave" required>
+            <option value="cpf">CPF</option>
+            <option value="email">E-mail</option>
+            <option value="telefone">Telefone</option>
+            <option value="aleatoria">Chave aleatória</option>
+        </select>
+        <br><br>
+
+        <label>Chave:</label><br>
+        <input type="text"
+               name="chave"
+               placeholder="CPF, e-mail ou telefone">
+        <br><br>
+
+        <button type="submit">Cadastrar Chave</button>
+    </form>
+
+    <hr>
+
+
+    <!-- PROJEÇÃO DE RENDIMENTOS -->
+
+    <h2>Projeção de Rendimentos</h2>
+
+    <form action="{{ url_for('pagina_servicos') }}"
+          method="GET">
+
+        <label>Número da Conta (poupança):</label><br>
+        <input type="text"
+               name="numero_conta"
+               value="{{ numero_conta or '' }}"
+               required>
+        <br><br>
+
+        <label>Meses:</label><br>
+        <input type="number"
+               name="meses"
+               value="{{ meses or '' }}"
+               min="0"
+               max="1200"
+               required>
+        <br><br>
+
+        <button type="submit">Projetar</button>
+    </form>
+
+    {% if projecao %}
+
+        <h3>Resultado da Projeção</h3>
+
+        <ul>
+            <li>
+                <strong>Conta:</strong>
+                {{ projecao["numero_conta"] }}
+            </li>
+            <li>
+                <strong>Saldo atual:</strong>
+                {{ moeda(projecao["saldo_atual"]) }}
+            </li>
+            <li>
+                <strong>Taxa de rendimento mensal:</strong>
+                {{ "%.2f"|format(projecao["taxa"] * 100) }}%
+            </li>
+            <li>
+                <strong>Prazo:</strong>
+                {{ projecao["meses"] }} mês(es)
+            </li>
+            <li>
+                <strong>Saldo projetado:</strong>
+                {{ moeda(projecao["saldo_projetado"]) }}
+            </li>
+            <li>
+                <strong>Rendimento estimado:</strong>
+                {{ moeda(projecao["rendimento"]) }}
+            </li>
+        </ul>
+
+    {% elif mensagem %}
+
+        <p><strong>{{ mensagem }}</strong></p>
+
+    {% endif %}
+
+    <hr>
+
+    <!-- RESGATE TOTAL -->
+
+    <h2>Resgate Total da Poupança</h2>
+
+    <form action="{{ url_for('resgatar_poupanca') }}"
+          method="POST"
+          onsubmit="return confirm('Resgatar todo o saldo desta poupança?')">
+
+        <label>Número da Conta (poupança):</label><br>
+        <input type="text" name="numero_conta" required>
+        <br><br>
+
+        <button type="submit">Resgatar Tudo</button>
+    </form>
+
+</body>
+</html>

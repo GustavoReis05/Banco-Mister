@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Banco Mister - Extrato Bancário</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='extrato.css') }}">
+</head>
+<body>
+
+    <nav>
+        <a href="{{ url_for('inicio') }}">Início</a> |
+        <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
+        <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
+        <a href="{{ url_for('pagina_busca') }}">Busca</a> |
+        <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
+    </nav>
+
+    <hr>
+
+    {% macro moeda(valor) -%}
+        R$ {{ "{:,.2f}".format(valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+    {%- endmacro %}
+
+    <h1>Extrato Bancário</h1>
+
+    <form action="{{ url_for('pagina_extrato') }}" method="GET">
+
+        <label>Número da Conta:</label><br>
+
+        <input type="text"
+               name="numero_conta"
+               value="{{ numero_conta or '' }}"
+               placeholder="N° Conta"
+               required>
+
+        <br><br>
+
+        <button type="submit">Consultar Extrato</button>
+
+    </form>
+
+    <hr>
+
+    {% if conta %}
+
+        <h2>Extrato da Conta {{ conta.numero }}</h2>
+
+        <div class="dados-extrato">
+
+            <p>
+                Titular:
+                {{ titular.nome if titular else "Não identificado" }}
+            </p>
+
+            <p>
+                CPF:
+                {{ titular.cpf if titular else "Não identificado" }}
+            </p>
+
+            <p>Agência: {{ conta.agencia.numero }}</p>
+
+            <p>Tipo: {{ conta.tipo }}</p>
+
+            <p>Saldo atual: {{ moeda(conta.getSaldo()) }}</p>
+
+        </div>
+
+        <hr>
+
+        {% set transacoes = conta.emitirExtrato() %}
+
+        {% if transacoes %}
+
+            <table border="1" cellpadding="6">
+
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Operação</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for transacao in transacoes|reverse %}
+
+                        <tr>
+                            <td>{{ transacao.data }}</td>
+
+                            <td>
+                                {{ transacao.tipo.replace("_", " ").title() }}
+                            </td>
+
+                            <td>{{ moeda(transacao.valor) }}</td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        {% else %}
+
+            <p>Esta conta ainda não possui movimentações.</p>
+
+        {% endif %}
+
+    {% elif mensagem %}
+
+        <p>{{ mensagem }}</p>
+
+    {% else %}
+
+        <p>Informe o número de uma conta para consultar o extrato.</p>
+
+    {% endif %}
+
+</body>
+</html>

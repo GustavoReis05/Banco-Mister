@@ -1,21 +1,32 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Banco Mister - Início</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
 </head>
 <body>
+
     <nav>
         <a href="{{ url_for('inicio') }}">Início</a> |
         <a href="{{ url_for('pagina_cadastro') }}">Cadastros</a> |
         <a href="{{ url_for('pagina_lista') }}">Listagem</a> |
         <a href="{{ url_for('pagina_busca') }}">Busca</a> |
         <a href="{{ url_for('pagina_operacoes') }}">Operações</a> |
-        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a>
+        <a href="{{ url_for('pagina_extrato') }}">Extrato</a> |
+        <a href="{{ url_for('pagina_servicos') }}">Serviços</a> |
+        <a href="{{ url_for('pagina_extremos_saldos') }}">Extremos de Saldo</a> |
+        <a href="{{ url_for('pagina_relatorios') }}">Relatórios Financeiros</a>
     </nav>
+
     <hr>
+
+    {% macro moeda(valor) -%}
+        R$ {{ "{:,.2f}".format(valor).replace(",", "X").replace(".", ",").replace("X", ".") }}
+    {%- endmacro %}
 
     <h1>🏦 Banco Mister - Painel Geral</h1>
 
@@ -23,14 +34,15 @@
         <li><strong>Agências ativas:</strong> {{ numero_agencias }}</li>
         <li><strong>Clientes cadastrados:</strong> {{ numero_clientes }}</li>
         <li><strong>Contas abertas:</strong> {{ numero_contas }}</li>
-        <li><strong>Montante total em custódia:</strong> R$ {{ "%.2f"|format(saldo_total) }}</li>
-        <li><strong>Maior saldo registrado:</strong> R$ {{ "%.2f"|format(maior_saldo) }}</li>
-        <li><strong>Saldo médio por conta:</strong> R$ {{ "%.2f"|format(saldo_medio) }}</li>
+        <li><strong>Montante total em custódia:</strong> {{ moeda(indicadores['saldo_total']) }}</li>
+        <li><strong>Maior saldo registrado:</strong> {{ moeda(indicadores['maior_saldo']) }}</li>
+        <li><strong>Saldo médio por conta:</strong> {{ moeda(indicadores['saldo_medio']) }}</li>
     </ul>
 
     <form class="form-sair" action="{{ url_for('sair') }}" method="POST">
         <p>Deseja gravar todas as alterações no banco de dados e encerrar o sistema?</p>
-        <button type="submit" class="btn-sair">Salvar Dados e Sair</button>
+        <button class="btn-sair" type="submit">Salvar Dados e Sair</button>
     </form>
+
 </body>
 </html>
