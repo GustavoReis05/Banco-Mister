@@ -28,7 +28,6 @@ class Cliente:
 
 
     # Propriedades da classe cliente
-    # 
 
     @property
     def nome(self):
@@ -75,21 +74,144 @@ class Cliente:
     # Retorna as contas associadas ao cliente
     def getContas(self):
         return self._contas.copy()
+    
 
+    @classmethod
+    def criar(cls, nome, cpf, telefone, email):
+        return cls(nome, cpf, telefone, email)
+    
+
+    
+    def adicionarConta(self, conta):
+        """ Associa uma nova conta à lista de contas do cliente"""
+        self._contas.append(conta)
+
+
+    
+    def removerConta(self, numeroConta):
+        """Remove uma conta da lista de contas do cliente."""
+        numeroConta = str(numeroConta).strip()
+
+        for conta in self._contas:
+            if conta.numero == numeroConta:
+                self._contas.remove(conta)
+                return True
+
+        return False
+
+
+
+    def atualizarCadastro(self, nome = None, telefone = None, email = None):
+        """ Atualiza os dados cadastrados do cliente. 
+            Defines os dados como none, se o usuário informar um desses dados, o dado anterior é substituido pelo novo dado"""
+        if nome is not None:
+            self._nome = nome
+
+        if telefone is not None:
+            self._telefone = telefone
+
+        if email is not None:
+            self._email = email
+
+    
+    def corresponde_exato(self, cpf):
+        """Verifica se o termo pesquisado (cpf), é exatamente igual a algum termo já cadastrado"""
+        cpf_informado = Cliente.somente_digitos(cpf)
+
+        cpf_cliente = self.somente_digitos(self.cpf)
+
+        if cpf_informado == cpf_cliente:
+            return True
+
+        return False
+
+
+    def corresponde_parcial(self, termo):
+        """Verifica se o termo pesquisado (nome), esta contido em algum dos nomes cadastrados"""
+        termo = str(termo).strip().lower()
+
+        if not termo:
+            return False
+
+        if termo in self.nome.lower():
+            return True
+
+        return False
+    
+
+    
+    @staticmethod
+    def somente_digitos(texto):
+        """Remove tudo que não for número."""
+        return "".join(filter(str.isdigit, str(texto)))
+
+    @staticmethod
+    def formatar_cpf(cpf):
+        """Formata o CPF."""
+        n = Cliente.somente_digitos(cpf)
+
+        if len(n) != 11:
+            return str(cpf).strip()
+
+        return f"{n[:3]}.{n[3:6]}.{n[6:9]}-{n[9:]}"
+
+    @staticmethod
+    def digito_verificador(numeros, posicao):
+        """Calcula os dígitos verificadores do CPF."""
+        pesos = range(posicao + 1, 1, -1)
+
+        soma = sum(
+            int(n) * peso
+            for n, peso in zip(numeros[:posicao], pesos)
+        )
+
+        return (soma * 10 % 11) % 10
+
+    @staticmethod
+    def validar_cpf(cpf):
+        """Verifica se o CPF é válido."""
+
+        cpf = str(cpf).strip()
+
+        if not all(ch in set("0123456789.-") for ch in cpf):
+            return False
+
+        numeros = Cliente.somente_digitos(cpf)
+
+        if len(numeros) != 11 or numeros == numeros[0] * 11:
+            return False
+
+        return all(
+            Cliente.digito_verificador(numeros, p) == int(numeros[p])
+            for p in (9, 10)
+        )
+
+
+    @staticmethod
+    def listar(lista_clientes, filtro=None):
+        """Lista os clientes, permitindo aplicar filtros."""
+
+        if filtro is None:
+            return lista_clientes
+
+        return [
+            cliente for cliente in lista_clientes
+            if filtro(cliente)
+        ]
 
 
     def dados_graficos_pizza(self):
-        """Coleta os dados para os graficos de pizza"""
-        dados = []
-
-        for conta in self.getContas():
-            dados.append({
-                "conta": f"{conta.numero} - {conta.tipo}",
-                "saldo": conta.getSaldo()
-            })
-
-        return dados
-
+            """Coleta os dados para os graficos de pizza"""
+            dados = []
+    
+            for conta in self.getContas():
+                dados.append({
+                    "conta": f"{conta.numero} - {conta.tipo}",
+                    "saldo": conta.getSaldo()
+                })
+    
+            return dados
+    
     def grafico_pizza(self):
         """Gera o grafico utilizando os dados coletados anteriormente"""
         dados = self.dados_graficos_pizza()
@@ -267,135 +389,6 @@ class Cliente:
         )
 
         return fig
-
-
-
-
-    @classmethod
-    def criar(cls, nome, cpf, telefone, email):
-        return cls(nome, cpf, telefone, email)
-
-    """ Associa uma nova conta à lista de contas do cliente"""
-    def adicionarConta(self, conta):
-        self._contas.append(conta)
-
-
-
-    
-    def removerConta(self, numeroConta):
-        """Remove uma conta da lista de contas do cliente."""
-        numeroConta = str(numeroConta).strip()
-
-        for conta in self._contas:
-            if conta.numero == numeroConta:
-                self._contas.remove(conta)
-                return True
-
-        return False
-
-
-
-    def atualizarCadastro(self, nome = None, telefone = None, email = None):
-        """ Atualiza os dados cadastrados do cliente. 
-            Defines os dados como none, se o usuário informar um desses dados, o dado anterior é substituido pelo novo dado"""
-        if nome is not None:
-            self._nome = nome
-
-        if telefone is not None:
-            self._telefone = telefone
-
-        if email is not None:
-            self._email = email
-
-    
-    def corresponde_exato(self, termo):
-        """Verifica se o termo pesquisado (nome ou cpf), é exatamente igual a algum termo já cadastrado"""
-        termo = str(termo).strip().lower()
-
-        cpf_informado = self.somente_digitos(termo)
-        cpf_cliente = self.somente_digitos(self.cpf)
-
-        if cpf_informado == cpf_cliente:
-            return True
-
-        if termo == self.nome.lower():
-            return True
-
-        return False
-
-
-    def corresponde_parcial(self, termo):
-        """Verifica se o termo pesquisado (nome), esta contido em algum dos nomes cadastrados"""
-        termo = str(termo).strip().lower()
-
-        if not termo:
-            return False
-
-        if termo in self.nome.lower():
-            return True
-
-        return False
-    
-
-    
-    @staticmethod
-    def somente_digitos(texto):
-        """Remove tudo que não for número."""
-        return "".join(filter(str.isdigit, str(texto)))
-
-    @staticmethod
-    def formatar_cpf(cpf):
-        """Formata o CPF."""
-        n = Cliente.somente_digitos(cpf)
-
-        if len(n) != 11:
-            return str(cpf).strip()
-
-        return f"{n[:3]}.{n[3:6]}.{n[6:9]}-{n[9:]}"
-
-    @staticmethod
-    def digito_verificador(numeros, posicao):
-        """Calcula os dígitos verificadores do CPF."""
-        pesos = range(posicao + 1, 1, -1)
-
-        soma = sum(
-            int(n) * peso
-            for n, peso in zip(numeros[:posicao], pesos)
-        )
-
-        return (soma * 10 % 11) % 10
-
-    @staticmethod
-    def validar_cpf(cpf):
-        """Verifica se o CPF é válido."""
-
-        cpf = str(cpf).strip()
-
-        if not all(ch in set("0123456789.-") for ch in cpf):
-            return False
-
-        numeros = Cliente.somente_digitos(cpf)
-
-        if len(numeros) != 11 or numeros == numeros[0] * 11:
-            return False
-
-        return all(
-            Cliente.digito_verificador(numeros, p) == int(numeros[p])
-            for p in (9, 10)
-        )
-
-
-    @staticmethod
-    def listar(lista_clientes, filtro=None):
-        """Lista os clientes, permitindo aplicar filtros."""
-
-        if filtro is None:
-            return lista_clientes
-
-        return [
-            cliente for cliente in lista_clientes
-            if filtro(cliente)
-        ]
 
 
     """Representação do cliente"""

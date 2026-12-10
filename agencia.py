@@ -1,8 +1,6 @@
 from cliente import Cliente
 
-
 class Agencia:
-
     def __init__(self, numero, nome, endereco):
         self._numero = str(numero).strip()
         self._nome = str(nome).strip()
@@ -30,9 +28,14 @@ class Agencia:
     def endereco(self):
         return self._endereco
 
-    # Metodo de cadastro do cliente 
+
+    def getClientes(self):
+            return self._clientes.copy()
+    
+
 
     def adicionarCliente(self, cliente):
+        """ Metodo de cadastro do cliente """
         if not isinstance(cliente, Cliente):
             raise TypeError("Informe um objeto Cliente.")
 
@@ -46,13 +49,12 @@ class Agencia:
 
         self._clientes.append(cliente)
 
-    def getClientes(self):
-        return self._clientes.copy()
+    
 
     # Manupuação do JSON
-
-    # Converte os dados de um objeto para dicionário 
+ 
     def to_dict(self):
+        """Converte os dados de um objeto para dicionário"""
         return {
             "numero": self._numero,
             "nome": self._nome,
@@ -63,9 +65,9 @@ class Agencia:
             ]
         }
 
-    # Recria os objetos a partir dos dados de um dicionário 
     @classmethod
     def from_dict(cls, dados):
+        """ Recria os objetos a partir dos dados de um dicionário """
         return cls(
             dados["numero"],
             dados["nome"],

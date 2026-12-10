@@ -71,10 +71,8 @@ class Banco:
     def procurar_cliente(self, cpf):
         """Verifica se um cliente já existe nos cadastros atraves do cpf e retorna o cliente"""
 
-        cpf = Cliente.somente_digitos(cpf)
-
         for cliente in self.clientes:
-            if Cliente.somente_digitos(cliente.cpf) == cpf:
+            if cliente.corresponde_exato(cpf):
                 return cliente
 
         return None
@@ -91,7 +89,7 @@ class Banco:
         encontrados = []
 
         for cliente in self.clientes:
-            if termo in cliente.nome.lower():
+            if cliente.corresponde_parcial(termo):
 
                 contas = []
 
